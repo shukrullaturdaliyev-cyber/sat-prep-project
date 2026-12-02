@@ -25,6 +25,25 @@
     bulb: I('<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>'),
     check: I('<path d="M5 12l5 5 9-10"/>'),
     arrow: I('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    home: I('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+    trophy: I('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
+    target: I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
+    bolt: I('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
+    alert: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'),
+    clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+    users: I('<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/>'),
+    plus: I('<path d="M12 5v14M5 12h14"/>'),
+    list: I('<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>'),
+    eye: I('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    calendar: I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+    menu: I('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+    chevL: I('<path d="M15 6l-6 6 6 6"/>'),
+    chevR: I('<path d="M9 6l6 6-6 6"/>'),
+    chevD: I('<path d="M6 9l6 6 6-6"/>'),
+    trend: I('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+    x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
+    dots: I('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
   };
   const LOGO = `<svg viewBox="0 0 200 200" role="img" aria-label="SAT Prep logo">
     <circle cx="100" cy="100" r="94" fill="#fff" stroke="#e0623a" stroke-width="8"/>
@@ -67,31 +86,50 @@
   }
   const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
 
-  // ======================= Shell =======================
-  const NAV = [['', 'Home'], ['learn', 'Practice'], ['results', 'Results'], ['profile', 'Profile']];
-  const NAV_GROUP = { tests: 'learn', drills: 'learn', hard: 'learn', practice: 'learn', leaderboard: 'results' };
+  // ======================= Shell: sidebar + top bar =======================
+  const SIDE = [
+    ['Overview', [['', 'Home', 'home'], ['results', 'Performance', 'chart'], ['leaderboard', 'Leaderboard', 'trophy']]],
+    ['Practice', [['tests', 'Practice test', 'test'], ['drills', 'Topic drills', 'target'], ['hard', 'Hard Files', 'fire'], ['mistakes', 'Mistakes log', 'alert']]],
+    ['Account', [['profile', 'Profile', 'user']]],
+  ];
+  const PAGE_TITLE = { '': 'Home', learn: 'Practice', tests: 'Practice test', test: 'Practice test', drills: 'Topic drills', practice: 'Practice', hard: 'Hard Files', mistakes: 'Mistakes log', results: 'Performance', leaderboard: 'Leaderboard', profile: 'Profile' };
+  const NAV_GROUP = { learn: 'tests', practice: 'drills' };
   const BRAND = `SAT <b>Prep</b>`;
+  const sideState = () => { try { return JSON.parse(localStorage.getItem('satprep.side') || '{}'); } catch (e) { return {}; } };
+  const saveSide = (v) => localStorage.setItem('satprep.side', JSON.stringify(v));
+  function sidebar(active, groups, home, badge) {
+    const st = sideState();
+    return `<aside class="side" id="side">
+      <div class="side-head"><a class="brand" href="${home}">${LOGO}<span>${BRAND}${badge ? `<small>${badge}</small>` : ''}</span></a>
+        <button class="side-min" data-act="side-min" title="Collapse menu" aria-label="Collapse menu">${ICON.chevL}</button></div>
+      <nav class="side-nav" aria-label="Main">${groups.map(([g, items]) => `<div class="side-group ${st['g:' + g] ? 'closed' : ''}">
+        <button class="side-label" data-act="side-group" data-g="${g}">${g}${ICON.chevD}</button>
+        <div class="side-items">${items.map(([k, l, ic, cnt]) => `<a href="${k.startsWith('#') ? k : '#/' + k}" class="${active === k ? 'active' : ''}" title="${l}">${ICON[ic]}<span>${l}</span>${cnt ? `<em>${cnt}</em>` : ''}</a>`).join('')}</div></div>`).join('')}</nav>
+    </aside><div class="side-back" data-act="side-close"></div>`;
+  }
+  function frame(side, title, right, body, foot) {
+    const min = sideState().min ? 'min' : '';
+    return `<div class="app ${min}">${side}<div class="app-main">
+      <header class="appbar"><button class="iconbtn menu-btn" data-act="side-open" aria-label="Open menu">${ICON.menu}</button><h1 class="appbar-title">${title}</h1><span class="spacer"></span>${right}</header>
+      <main>${body}</main><div class="footer">${foot}</div></div></div>`;
+  }
   function shell(active, body) {
-    const u = Store.user();
-    active = NAV_GROUP[active] || active;
-    return `<header class="topbar"><div class="topbar-inner">
-      <a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a>
-      <nav class="nav" aria-label="Main">${NAV.map(([k, l]) => `<a href="#/${k}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</nav>
-      <a class="userchip" href="#/profile" title="Your profile"><span class="avatar">${esc(u.name[0].toUpperCase())}</span><span>${esc(u.name)}</span></a>
-      <button class="iconbtn" data-act="logout" title="Sign out" aria-label="Sign out">${ICON.exit}</button>
-    </div></header><main>${body}</main>
-    <div class="footer">SAT Prep · Not affiliated with the College Board.</div>`;
+    const u = Store.user(), miss = mistakes(u).length;
+    const key = NAV_GROUP[active] ?? active;
+    const groups = SIDE.map(([g, items]) => [g, items.map((it) => (it[0] === 'mistakes' && miss ? [...it, miss] : it))]);
+    return frame(sidebar(key, groups, '#/'), PAGE_TITLE[active] ?? 'SAT Prep',
+      `<a class="userchip" href="#/profile" title="Your profile"><span class="avatar">${esc(u.name[0].toUpperCase())}</span><span>${esc(u.name.split(' ')[0])}</span></a>
+       <button class="iconbtn" data-act="logout" title="Sign out" aria-label="Sign out">${ICON.exit}</button>`,
+      body, 'SAT Prep · Not affiliated with the College Board.');
   }
 
-  const ADMIN_NAV = [['questions', 'Questions'], ['add', 'Add question'], ['students', 'Students'], ['preview', 'Generator preview'], ['settings', 'Account & data']];
+  const ADMIN_NAV = [['questions', 'Questions', 'list'], ['add', 'Add question', 'plus'], ['students', 'Students', 'users'], ['preview', 'Generator preview', 'eye'], ['settings', 'Account & data', 'gear']];
   function adminShell(active, body) {
-    return `<header class="topbar admin-bar"><div class="topbar-inner">
-      <a class="brand" href="#/admin">${LOGO}<span>${BRAND}<small>Admin Panel</small></span></a>
-      <nav class="nav" aria-label="Admin">${ADMIN_NAV.map(([k, l]) => `<a href="#/admin?tab=${k}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</nav>
-      <span class="userchip"><span class="avatar">${ICON.gear}</span><span>${esc(Store.adminName)}</span></span>
-      <button class="iconbtn" data-act="admin-logout" title="Sign out of admin" aria-label="Sign out of admin">${ICON.exit}</button>
-    </div></header><main>${body}</main>
-    <div class="footer">Admin Panel · students never see this area. <a href="#/">Go to the student site</a></div>`;
+    const groups = [['Admin', ADMIN_NAV.map(([k, l, ic]) => [`#/admin?tab=${k}`, l, ic])], ['Site', [['#/', 'Student site', 'home']]]];
+    return frame(sidebar(`#/admin?tab=${active}`, groups, '#/admin', 'Admin'), (ADMIN_NAV.find((x) => x[0] === active) || [, 'Admin'])[1],
+      `<span class="userchip"><span class="avatar">${ICON.gear}</span><span>${esc(Store.adminName)}</span></span>
+       <button class="iconbtn" data-act="admin-logout" title="Sign out of admin" aria-label="Sign out of admin">${ICON.exit}</button>`,
+      body, 'Admin Panel · students never see this area.');
   }
 
   // ======================= Router =======================
@@ -110,6 +148,7 @@
     switch (page) {
       case '': return renderDashboard();
       case 'learn': return renderLearn();
+      case 'mistakes': return renderMistakes();
       case 'tests': return renderTests();
       case 'test': return u.inProgress ? renderExam(true) : go('#/tests');
       case 'hard': return parts[1] ? openHardFile(parts[1]) : renderHardFiles(params.get('d') || 'alg');
@@ -123,37 +162,51 @@
   }
 
   // ======================= Landing, sign in / sign up =======================
-  // One sample question for signed-out visitors: answer it, then see "the recipe".
+  // One sample question for signed-out visitors: answer it, then see the explanation.
   const DEMO = {
-    skill: 'Linear equations', difficulty: 'medium', answer: 1,
-    stem: 'If 3<i>x</i> + 7 = 25, what is the value of <span class="nowrap">6<i>x</i> − 4</span>?',
-    choices: ['14', '32', '36', '50'],
-    recipe: 'You don’t need <i>x</i>. Double the equation: 6<i>x</i> + 14 = 50. Subtract 18 from both sides: 6<i>x</i> − 4 = <b>32</b>. Choice C (36) is the trap: that’s 6<i>x</i>, not 6<i>x</i> − 4.',
+    skill: 'Words in Context', difficulty: 'medium', answer: 1,
+    stem: '<div class="passage">The engineer’s field notes were remarkably <span class="blank">______</span>: every measurement was recorded to the tenth of a millimeter, and every change to the design was dated and explained.</div><p class="prompt">Which choice completes the text with the most logical and precise word or phrase?</p>',
+    choices: ['casual', 'meticulous', 'brief', 'optimistic'],
+    recipe: 'The colon promises an example of the missing word: measurements to a tenth of a millimeter, every change dated and explained. That is extreme care, so <b>meticulous</b> fits. “Brief” is the trap: the notes are precise, not short.',
   };
-  let demoPick = null;
+  let demoPick = null, demoStart = Date.now();
   function renderLanding() {
     const done = demoPick !== null, ok = demoPick === DEMO.answer;
+    if (!done && !ticker) { demoStart = Date.now(); ticker = setInterval(() => { const el = document.getElementById('demoClock'); if (!el) return clearInterval(ticker); el.textContent = U.fmtTime((Date.now() - demoStart) / 1000); }, 1000); }
+    const bar = (l, v) => `<div class="pv-bar"><div><span>${l}</span><span class="tnum">${v}%</span></div><i><b style="width:${v}%"></b></i></div>`;
     $app.innerHTML = `<div class="land">
       <header class="land-top"><a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a><span class="spacer"></span>
-        <a class="btn btn-ghost btn-sm" href="#/signin">Log in</a><a class="btn btn-primary btn-sm" href="#/signup">Sign up</a></header>
+        <a class="land-login" href="#/signin">Log in</a><a class="btn btn-accent" href="#/signup">Get started</a></header>
       <section class="land-hero">
-        <div>
-          <h1>The SAT, <em>cooked</em> step by step.</h1>
-          <p class="lead">Adaptive practice tests for Reading &amp; Writing and Math, the hardest questions by topic, and a clear recipe for every answer.</p>
-          <a class="btn btn-accent btn-lg" href="#/signup">Create a free account</a>
+        <div class="land-copy">
+          <h1>Prepare for the <span>Digital SAT</span> the way it’s really tested</h1>
+          <p class="lead">Adaptive practice tests for Reading &amp; Writing and Math, drills for every skill, and a clear explanation for every answer.</p>
+          <a class="btn btn-accent btn-lg" href="#/signup">Start practicing free ${ICON.arrow}</a>
+          <ul class="land-points"><li>${ICON.check}Adaptive modules, like test day</li><li>${ICON.check}Reading &amp; Writing + Math</li><li>${ICON.check}Scores on the 400–1600 scale</li></ul>
         </div>
-        <div class="demo">
-          <div class="demo-head"><span>${DEMO.skill}</span>${diffBadge(DEMO.difficulty)}</div>
-          <div class="stem">${DEMO.stem}</div>
-          <div class="choices">${DEMO.choices.map((c, i) => {
-            const cls = ['choice'];
-            if (done && i === DEMO.answer) cls.push('correct');
-            if (done && i === demoPick && !ok) cls.push('wrong');
-            return `<div class="choice-row"><button class="${cls.join(' ')}" data-act="demo-choose" data-i="${i}" ${done ? 'disabled' : ''}><span class="letter">${LETTERS[i]}</span><span class="content">${c}</span></button></div>`;
-          }).join('')}</div>
-          ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><h4><span class="status-ico ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span>${ok ? 'Correct' : 'Not quite: the answer is B'}</h4>
-            <span class="label">The recipe</span><div class="exp">${DEMO.recipe}</div>
-            <div style="margin-top:14px"><a class="btn btn-accent btn-sm" href="#/signup">Get more like this</a></div></div>` : ''}
+        <div class="land-visual">
+          <div class="pv-card" aria-hidden="true">
+            <div class="cap">Score report</div>
+            <div class="pv-total tnum">1480</div>
+            <div class="pv-split"><div><span>Reading &amp; Writing</span><b class="tnum">730</b></div><div><span>Math</span><b class="tnum">750</b></div></div>
+            <div class="cap" style="margin-top:22px">Focus next</div>
+            ${bar('Transitions', 68)}${bar('Nonlinear functions', 74)}${bar('Inferences', 81)}
+          </div>
+          <div class="demo">
+            <div class="demo-head"><span>${ICON.clock}<span id="demoClock" class="tnum">${U.fmtTime(0)}</span></span><span>${DEMO.skill}</span></div>
+            <div class="demo-body">
+              <div class="stem">${DEMO.stem}</div>
+              <div class="choices">${DEMO.choices.map((c, i) => {
+                const cls = ['choice'];
+                if (done && i === DEMO.answer) cls.push('correct');
+                if (done && i === demoPick && !ok) cls.push('wrong');
+                return `<div class="choice-row"><button class="${cls.join(' ')}" data-act="demo-choose" data-i="${i}" ${done ? 'disabled' : ''}><span class="letter">${done && i === DEMO.answer ? '✓' : LETTERS[i]}</span><span class="content">${c}</span></button></div>`;
+              }).join('')}</div>
+              ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><h4>${ok ? 'Correct' : 'Not quite: the answer is B'}</h4>
+                <div class="exp">${DEMO.recipe}</div>
+                <div style="margin-top:14px"><a class="btn btn-accent btn-sm" href="#/signup">Get more like this ${ICON.arrow}</a></div></div>` : ''}
+            </div>
+          </div>
         </div>
       </section>
       <div class="footer">SAT Prep · Not affiliated with the College Board.</div>
@@ -162,7 +215,7 @@
   function authCard(inner) {
     $app.innerHTML = `<div class="auth"><div class="auth-card">
       <a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a>
-      <div class="card stack">${inner}</div>
+      <div class="card auth-box stack">${inner}</div>
       <a class="auth-back" href="#/">← Back</a>
     </div></div>`;
   }
@@ -296,51 +349,87 @@
   }
   function weakestSkill(u) { return Engine.weakSkills(u).find((w) => w.acc < 0.85) || null; }
   const daysUntil = (iso) => { if (!iso) return null; const t = new Date(iso + 'T00:00:00'), n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((t - n) / 864e5); };
+  const sumTime = (u) => u.attempts.reduce((a, t) => a + (t.duration || 0), 0);
+  const fmtStudied = (sec) => { const m = Math.round(sec / 60); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
   function renderDashboard() {
     const u = Store.user(), s = userSummary(u), st = streakInfo(u), weak = weakestSkill(u), miss = mistakes(u), stats = Engine.skillStats(u);
-    const hasTest = s.tests.length > 0, days = daysUntil(u.testDate);
-    const rows = [
-      { done: st.today >= 5, title: 'Warm-up', meta: '5 mixed questions · about 6 min', act: '<button class="btn btn-primary btn-sm" data-act="warmup">Start</button>' },
-      hasTest && weak ? { title: `Drill: ${skillName(weak.id)}`, meta: `Your weakest skill · ${pct(weak.correct, weak.total)}%`, act: `<button class="btn btn-primary btn-sm" data-act="drill-weak" data-s="${weak.id}">Start</button>` } : null,
-      miss.length ? { title: `Redo ${Math.min(10, miss.length)} mistake${miss.length === 1 ? '' : 's'}`, meta: 'They come back until you get them right', act: '<button class="btn btn-primary btn-sm" data-act="redo">Start</button>' } : null,
-      { title: u.inProgress ? 'Finish your practice test' : hasTest ? 'Full SAT practice test' : 'Take your first practice test', meta: u.inProgress ? `${secName(secOf(u.inProgress))} · timer paused` : hasTest ? TEST_KINDS.full.meta : 'Full SAT or one section · finds your level', act: `<a class="btn btn-primary btn-sm" href="${u.inProgress ? '#/test' : '#/tests'}">${u.inProgress ? 'Resume' : 'Start'}</a>` },
-    ].filter(Boolean);
-    const next = rows.find((r) => !r.done);
-    const goal = u.targetScore || null;
-    const secCard = (sec) => {
-      const best = sec === 'rw' ? s.bestRW : s.bestMath;
+    const hasTest = s.tests.length > 0, days = daysUntil(u.testDate), easy = !!u.easyMode;
+    const goal = u.targetScore || null, daily = u.dailyGoal || 10;
+    const weekN = st.week.reduce((a, w) => a + w.n, 0), weekDays = st.week.filter((w) => w.n >= daily).length;
+    const lab = (t, extra = '') => `<div class="lab"><h2>${t}</h2>${extra}</div>`;
+    const start = [
+      ['#/tests', 'test', 'Practice test', 'Full SAT or one section, timed'],
+      ['#/drills', 'target', 'Topic drills', 'Drill skills by topic'],
+      ['#/hard', 'fire', 'Hard Files', 'The hardest questions by skill'],
+      ['#/mistakes', 'alert', 'Mistakes log', miss.length ? `${miss.length} to rework` : 'Rework what you got wrong'],
+    ];
+    const statCard = (ic, v, unit, l, sub, fill) => `<div class="stat-card"><span class="ic">${ICON[ic]}</span><div class="v tnum">${v}<small>${unit}</small></div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}${fill !== undefined ? `<div class="meter"><span style="width:${fill}%"></span></div>` : ''}</div>`;
+    const secBar = (sec, cls) => { const b = sec === 'rw' ? s.bestRW : s.bestMath; return `<div class="sec-row"><div class="row" style="justify-content:space-between"><span class="row" style="gap:8px">${ICON[sec === 'rw' ? 'book' : 'calc']}${secName(sec)}</span><span class="tnum"><b>${b ?? '—'}</b><small>/800</small></span></div><div class="meter ${cls}"><span style="width:${b ? pct(b - 200, 600) : 0}%"></span></div></div>`; };
+    const domCard = (sec) => {
       const doms = QB.DOMAINS.filter((d) => d.section === sec);
-      return `<div class="card sec-card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${secName(sec)}</h2><span class="sec-best tnum">${best ?? '—'}<small>/800</small></span></div>
+      return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">${secName(sec)}</h3><a class="small" href="#/drills?d=${doms[0].id}">Drills ${ICON.chevR}</a></div>
         <div class="dom-list">${doms.map((d) => {
           const t = QB.SKILLS.filter((k) => k.domain === d.id).reduce((a, k) => ({ c: a.c + stats[k.id].correct, n: a.n + stats[k.id].total }), { c: 0, n: 0 });
-          return `<a class="dom" href="#/drills?d=${d.id}"><span>${d.name}</span><span class="meter"><span style="width:${pct(t.c, t.n)}%"></span></span><span class="tnum small ${t.n ? '' : 'muted'}">${t.n ? pct(t.c, t.n) + '%' : '—'}</span></a>`;
-        }).join('')}</div>
-        <div class="row" style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#/drills?d=${doms[0].id}">Drills</a><a class="btn btn-ghost btn-sm" href="#/tests?k=${sec}">Section test</a></div></div>`;
+          return `<a class="dom" href="#/drills?d=${d.id}"><span>${d.name}</span><span class="meter ${sec === 'rw' ? 'alt' : ''}"><span style="width:${pct(t.c, t.n)}%"></span></span><span class="tnum small ${t.n ? '' : 'muted'}">${t.n ? pct(t.c, t.n) + '%' : '—'}</span></a>`;
+        }).join('')}</div></div>`;
     };
-    const maxDay = Math.max(1, ...st.week.map((w) => w.n));
-    const recent = u.attempts.slice(0, 4);
+    const nextUp = u.inProgress ? { t: 'Finish your practice test', m: `${secName(secOf(u.inProgress))} · timer paused`, h: '#/test', b: 'Resume' }
+      : !hasTest ? { t: 'Take your first practice test', m: 'Full SAT or one section · finds your level', h: '#/tests', b: 'Start' }
+      : weak ? { t: `Drill: ${skillName(weak.id)}`, m: `Your weakest skill · ${pct(weak.correct, weak.total)}%`, act: `data-act="drill-weak" data-s="${weak.id}"`, b: 'Start' }
+      : { t: 'Full SAT practice test', m: TEST_KINDS.full.meta, h: '#/tests', b: 'Start' };
     $app.innerHTML = shell('', `
-      <div class="page-head"><div><h1>Hi, ${esc(u.name.split(' ')[0])}</h1></div>
-        <div class="row">${st.streak ? `<span class="chip">${ICON.fire} ${st.streak}-day streak</span>` : ''}
-          <button class="chip chip-btn" data-act="set-plan">${ICON.timer} ${days === null ? 'Set your SAT date' : days > 0 ? `SAT in ${days} day${days === 1 ? '' : 's'}` : days === 0 ? 'SAT is today' : 'Set your next SAT date'}</button></div></div>
-      <div class="home-grid">
-        <div class="card"><h2 style="margin-bottom:4px">Today</h2>
-          <div class="today">${rows.map((r, i) => `<div class="today-row ${r.done ? 'done' : ''} ${r === next ? 'next' : ''}">
-            <span class="n">${r.done ? '✓' : i + 1}</span><div class="t"><b>${esc(r.title)}</b><span>${r.meta}</span></div>${r.done ? '<span class="small muted">Done</span>' : r.act.replace('btn-primary', r === next ? 'btn-accent' : 'btn-ghost')}</div>`).join('')}</div></div>
-        <div class="card score-card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Score</h2><button class="linkish small" data-act="set-plan">${goal ? `Goal ${goal}` : 'Set a goal'}</button></div>
-          <div class="big tnum" style="margin-top:10px">${s.bestTotal ?? '—'}</div>
-          <div class="sub">${s.bestTotal !== null ? `Best total · 400–1600${goal ? ` · ${goal > s.bestTotal ? `${goal - s.bestTotal} to go` : 'goal reached'}` : ''}` : 'Your total appears after a full SAT, or one test in each section.'}</div>
-          ${goal && s.bestTotal !== null ? `<div class="meter" style="height:10px;margin-bottom:14px"><span style="width:${Math.min(100, pct(s.bestTotal - 400, goal - 400))}%;background:var(--orange)"></span></div>` : ''}
-          <div class="split"><div><span>Reading &amp; Writing</span><b class="tnum">${s.bestRW ?? '—'}</b></div><div><span>Math</span><b class="tnum">${s.bestMath ?? '—'}</b></div></div>
-          <a class="btn btn-ghost btn-sm" href="#/results" style="margin-top:14px">See results</a></div>
+      <div class="hello"><div><p>Hello, ${esc(u.name.split(' ')[0])}!</p><h1>What would you like to learn today?</h1></div>
+        <div class="row"><label class="toggle"><span>Easy mode</span><input type="checkbox" id="easyChk" ${easy ? 'checked' : ''}><i></i></label></div></div>
+      ${easy ? '' : `${lab('Start studying')}
+      <div class="start-grid">${start.map(([h, ic, t, d]) => `<a class="start-card" href="${h}"><span class="ic">${ICON[ic]}</span>${ICON.chevR}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`}
+      ${lab('Your progress')}
+      <div class="stat-grid">
+        ${statCard('fire', st.streak, '/7', 'Day streak', '', Math.min(100, pct(st.streak, 7)))}
+        ${statCard('target', weekN, '', 'This week', 'questions answered')}
+        ${statCard('check', s.accuracy, '%', 'Accuracy', '', s.accuracy)}
+        ${statCard('clock', fmtStudied(sumTime(u)), '', 'Time studied', 'all time')}
       </div>
-      <div class="grid g2" style="margin-top:18px;align-items:start">${secCard('rw')}${secCard('math')}</div>
-      <div class="grid g2" style="margin-top:18px;align-items:start">
-        <div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">This week</h2><span class="small muted">${st.today} question${st.today === 1 ? '' : 's'} today</span></div>
-          <div class="week-bars">${st.week.map((w) => `<div class="wb ${w.today ? 'today' : ''}" title="${w.n} questions"><span class="tnum">${w.n || ''}</span><i style="height:${w.n ? Math.max(8, Math.round((w.n / maxDay) * 100)) : 4}%"></i><b>${w.label}</b></div>`).join('')}</div></div>
-        <div class="card"><h2>Recent</h2>${recent.length ? `<div class="recent">${recent.map((a) => `<a href="#/results/${a.id}"><span><b>${esc(a.title)}</b><small>${U.fmtDate(a.date)}</small></span><span class="tnum">${a.type === 'test' ? a.score : `${a.correct}/${a.total}`}</span></a>`).join('')}</div>`
-          : `<p class="muted" style="margin:0">Your tests and drills will show up here.</p>`}</div>
-      </div>`);
+      ${easy ? '' : `<div class="stand-grid">
+        <div>${lab('Where you stand')}
+          <div class="card stand">
+            <div class="stand-l"><div class="cap">${ICON.target} Projected SAT score</div>
+              <div class="big tnum">${s.bestTotal ?? '—'}<small>/ 1600</small></div>
+              <div class="meter"><span style="width:${s.bestTotal ? pct(s.bestTotal - 400, 1200) : 0}%"></span></div>
+              ${s.bestTotal === null ? `<p class="small muted" style="margin:12px 0 0">Take a full SAT, or one test in each section, to see your score.</p>`
+                : goal ? `<span class="pill">${ICON.trend} ${goal > s.bestTotal ? `${goal - s.bestTotal} points to your ${goal} target` : `Target ${goal} reached`}</span>`
+                : `<button class="pill pill-btn" data-act="set-plan">${ICON.trend} Set a target score</button>`}
+            </div>
+            <div class="stand-r">${secBar('math', '')}${secBar('rw', 'alt')}</div>
+          </div></div>
+        <div>${lab('Up next')}
+          <div class="card next-card"><div class="t"><b>${esc(nextUp.t)}</b><span>${nextUp.m}</span></div>
+            ${nextUp.h ? `<a class="btn btn-accent btn-block" href="${nextUp.h}">${nextUp.b} ${ICON.arrow}</a>` : `<button class="btn btn-accent btn-block" ${nextUp.act}>${nextUp.b} ${ICON.arrow}</button>`}</div>
+          ${lab('Study plan')}
+          <button class="card plan-card" data-act="set-plan"><span class="ic">${ICON.calendar}</span><span class="t"><b>${days === null ? 'Build your study plan' : days > 0 ? `SAT in ${days} day${days === 1 ? '' : 's'}` : days === 0 ? 'Your SAT is today' : 'Set your next SAT date'}</b><span>${u.testDate ? `${U.fmtDate(new Date(u.testDate + 'T00:00:00').getTime())}${goal ? ` · target ${goal}` : ''}` : 'Set your exam date and target score'}</span></span>${ICON.chevR}</button>
+        </div>
+      </div>
+      <div class="card activity">
+        <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Activity</h3><span class="small muted">${weekN} answered this week · ${weekDays} of 7 days on goal</span></div>
+          <label class="row small muted" style="gap:8px">Daily goal <input class="input goal-in" type="number" id="goalIn" min="1" max="100" value="${daily}"></label></div>
+        <div class="days">${st.week.map((w) => `<div class="day ${w.today ? 'today' : ''} ${w.n >= daily ? 'met' : w.n ? 'some' : ''}"><i>${w.n >= daily ? ICON.check : w.n ? '–' : ICON.x}</i><b class="tnum">${w.n}</b><span>${w.label}</span></div>`).join('')}</div>
+        <div class="legend"><span>${ICON.check} Goal met</span><span>– Below goal</span><span>${ICON.x} No activity</span></div>
+      </div>
+      ${lab('By section')}
+      <div class="grid g2">${domCard('rw')}${domCard('math')}</div>`}`);
+    document.getElementById('easyChk').addEventListener('change', (e) => { u.easyMode = e.target.checked; Store.save(); render(); });
+    const g = document.getElementById('goalIn');
+    if (g) g.addEventListener('change', () => { u.dailyGoal = Math.max(1, Math.min(100, +g.value || 10)); Store.save(); render(); });
+  }
+  // ======================= Mistakes log =======================
+  function renderMistakes() {
+    const list = mistakes(Store.user());
+    $app.innerHTML = shell('mistakes', `
+      <div class="page-head"><div><h1>Mistakes log</h1><p>Every question you got wrong comes back here until you get it right.</p></div>
+        ${list.length ? `<button class="btn btn-accent" data-act="redo">Rework ${Math.min(10, list.length)} now ${ICON.arrow}</button>` : ''}</div>
+      ${list.length ? `<div class="card"><table class="table"><thead><tr><th>Skill</th><th>Section</th><th>Difficulty</th></tr></thead><tbody>
+        ${list.slice(0, 60).map((m) => `<tr><td>${esc(skillName(m.q.skill))}</td><td class="muted">${secName(secOfSkill(m.q.skill))}</td><td>${diffBadge(m.q.difficulty || 'medium')}</td></tr>`).join('')}
+        </tbody></table>${list.length > 60 ? `<p class="small muted" style="margin:12px 0 0">and ${list.length - 60} more</p>` : ''}</div>`
+      : `<div class="card empty">${ICON.check}<h3>No mistakes to rework</h3><p>Wrong answers from tests, drills and Hard Files will show up here.</p><a class="btn btn-accent" href="#/drills">Start a drill</a></div>`}`);
   }
   function planModal() {
     const u = Store.user();
@@ -467,7 +556,7 @@
   function navPopHtml(s, m) {
     return `<div class="navpop" role="dialog" aria-label="Question navigator">
       <div class="row"><b>${modTitle(s)} Questions</b><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="nav-toggle">Close</button></div>
-      <div class="legend" style="margin-top:8px"><span><i style="border:1.5px solid #1f2272;background:#1f2272"></i>Answered</span><span><i style="border:1.5px dashed #9aa0bb"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div>
+      <div class="legend" style="margin-top:8px"><span><i style="border:1.5px solid #f4885f;background:#f4885f"></i>Answered</span><span><i style="border:1.5px dashed #5a5a63"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div>
       ${navGridHtml(s, m)}
       <div style="text-align:center"><button class="btn btn-ghost btn-sm" data-act="goto-review">Go to Review Page</button></div>
     </div>`;
@@ -485,7 +574,7 @@
       <p class="muted">On test day, you won't be able to move on to the next module until time expires. For these practice questions, you can click <b>Submit module</b> when you're ready.</p>
       <div class="card" style="text-align:left">
         <div class="row"><b>${modTitle(s)} Questions</b><span class="spacer"></span>
-        <div class="legend"><span><i style="border:1.5px solid #1f2272;background:#1f2272"></i>Answered</span><span><i style="border:1.5px dashed #9aa0bb"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div></div>
+        <div class="legend"><span><i style="border:1.5px solid #f4885f;background:#f4885f"></i>Answered</span><span><i style="border:1.5px dashed #5a5a63"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div></div>
         ${navGridHtml(s, m)}
         ${un ? `<p class="small" style="color:var(--bad);margin:0">${un} question${un > 1 ? 's are' : ' is'} unanswered. There is no penalty for guessing.</p>` : `<p class="small muted" style="margin:0">All questions answered.</p>`}
       </div>
@@ -801,15 +890,15 @@
     const W = 640, H = 220, L = 44, R = 16, T = 14, B = 30;
     const x = (i) => L + (data.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (data.length - 1));
     const y = (v) => T + ((800 - v) / 600) * (H - T - B);
-    const grid = [200, 400, 600, 800].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e4ef" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#5d6280">${v}</text>`).join('');
+    const grid = [200, 400, 600, 800].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2a31" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#8d8d97">${v}</text>`).join('');
     const path = data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.score).toFixed(1)}`).join(' ');
-    const dots = data.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="4.5" fill="#1f2272" stroke="#fff" stroke-width="2"/>`).join('');
+    const dots = data.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="4.5" fill="#f4885f" stroke="#141417" stroke-width="2"/>`).join('');
     const hits = data.map((d, i) => `<circle class="hit" cx="${x(i)}" cy="${y(d.score)}" r="16" fill="transparent" data-tip="${d.score} · ${U.fmtDate(d.date)}"/>`).join('');
     const last = data[data.length - 1];
     return `<div class="chart-wrap" id="${key}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice test scores over time, latest ${last.score}">
-      ${grid}<path d="${path}" fill="none" stroke="#1f2272" stroke-width="2" stroke-linejoin="round"/>${dots}
-      <text x="${x(data.length - 1)}" y="${y(last.score) - 12}" text-anchor="middle" font-size="12" font-weight="700" fill="#1c1f3a">${last.score}</text>
-      ${data.length > 1 ? `<text x="${L}" y="${H - 8}" font-size="11" fill="#5d6280">Test 1</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="11" fill="#5d6280">Test ${data.length}</text>` : `<text x="${x(0)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5d6280">Test 1</text>`}
+      ${grid}<path d="${path}" fill="none" stroke="#f4885f" stroke-width="2" stroke-linejoin="round"/>${dots}
+      <text x="${x(data.length - 1)}" y="${y(last.score) - 12}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3f3f5">${last.score}</text>
+      ${data.length > 1 ? `<text x="${L}" y="${H - 8}" font-size="11" fill="#8d8d97">Test 1</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="11" fill="#8d8d97">Test ${data.length}</text>` : `<text x="${x(0)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#8d8d97">Test 1</text>`}
       ${hits}</svg><div class="chart-tip"></div></div>`;
   }
   function bindChart() {
@@ -1149,7 +1238,11 @@
     'p-goto': (el) => { practice.current = +el.dataset.i; renderPractice(); },
     'p-prev': () => { practice.current = Math.max(0, practice.current - 1); renderPractice(); },
     'p-next': () => { const p = practice; const nxt = p.checked.findIndex((c, i) => !c && i > p.current); p.current = nxt >= 0 ? nxt : Math.min(p.questions.length - 1, p.current + 1); renderPractice(); },
-    'demo-choose': (el) => { demoPick = +el.dataset.i; renderLanding(); },
+    'demo-choose': (el) => { demoPick = +el.dataset.i; clearInterval(ticker); ticker = null; renderLanding(); },
+    'side-min': () => { const v = sideState(); v.min = !v.min; saveSide(v); document.querySelector('.app').classList.toggle('min', v.min); },
+    'side-group': (el) => { const v = sideState(), k = 'g:' + el.dataset.g; v[k] = !v[k]; saveSide(v); el.parentElement.classList.toggle('closed', v[k]); },
+    'side-open': () => document.querySelector('.app').classList.add('open'),
+    'side-close': () => document.querySelector('.app').classList.remove('open'),
     warmup: () => {
       const skills = [...U.shuffle(QB.SKILLS.filter((x) => secOfSkill(x.id) === 'rw').map((x) => x.id)).slice(0, 2), ...U.shuffle(QB.SKILLS.filter((x) => secOfSkill(x.id) === 'math').map((x) => x.id)).slice(0, 3)];
       startPractice({ kind: 'drill', title: 'Warm-up', questions: buildDrill(skills, 'mixed', 5), backHref: '#/' });
