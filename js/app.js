@@ -43,6 +43,9 @@
     chevD: I('<path d="M6 9l6 6 6-6"/>'),
     trend: I('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
     x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
+    sun: I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    moon: I('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+    monitor: I('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
     dots: I('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
   };
   const LOGO = `<svg viewBox="0 0 200 200" role="img" aria-label="SAT Prep logo">
@@ -57,6 +60,19 @@
     <path d="M84 128 c6-3 12-3 16 1 c4-4 10-4 16-1 v12 c-6-3-12-3-16 1 c-4-4-10-4-16-1z" fill="#fff"/>
     <text x="100" y="153" font-size="10" fill="#fff" text-anchor="middle" font-family="Arial">SAT</text>
   </svg>`;
+
+  // ======================= Theme: light / dark / system =======================
+  const THEMES = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'monitor']];
+  const themePref = () => localStorage.getItem('satprep.theme') || 'system';
+  const sysDark = window.matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    const p = themePref(), t = p === 'system' ? (sysDark.matches ? 'dark' : 'light') : p;
+    document.documentElement.dataset.theme = t;
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0b0b0d' : '#f5f5f7';
+  }
+  sysDark.addEventListener('change', () => { if (themePref() === 'system') applyTheme(); });
+  applyTheme();
+  const themeSwitch = () => `<div class="theme-sw" role="radiogroup" aria-label="Theme">${THEMES.map(([k, l, ic]) => `<button role="radio" aria-checked="${themePref() === k}" class="${themePref() === k ? 'on' : ''}" data-act="theme" data-t="${k}" title="${l}">${ICON[ic]}<span>${l}</span></button>`).join('')}</div>`;
 
   // ======================= Small helpers =======================
   const pct = (c, t) => (t ? Math.round((100 * c) / t) : 0);
@@ -105,6 +121,7 @@
       <nav class="side-nav" aria-label="Main">${groups.map(([g, items]) => `<div class="side-group ${st['g:' + g] ? 'closed' : ''}">
         <button class="side-label" data-act="side-group" data-g="${g}">${g}${ICON.chevD}</button>
         <div class="side-items">${items.map(([k, l, ic, cnt]) => `<a href="${k.startsWith('#') ? k : '#/' + k}" class="${active === k ? 'active' : ''}" title="${l}">${ICON[ic]}<span>${l}</span>${cnt ? `<em>${cnt}</em>` : ''}</a>`).join('')}</div></div>`).join('')}</nav>
+      <div class="side-foot"><div class="cap">Theme</div>${themeSwitch()}</div>
     </aside><div class="side-back" data-act="side-close"></div>`;
   }
   function frame(side, title, right, body, foot) {
@@ -175,7 +192,7 @@
     if (!done && !ticker) { demoStart = Date.now(); ticker = setInterval(() => { const el = document.getElementById('demoClock'); if (!el) return clearInterval(ticker); el.textContent = U.fmtTime((Date.now() - demoStart) / 1000); }, 1000); }
     const bar = (l, v) => `<div class="pv-bar"><div><span>${l}</span><span class="tnum">${v}%</span></div><i><b style="width:${v}%"></b></i></div>`;
     $app.innerHTML = `<div class="land">
-      <header class="land-top"><a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a><span class="spacer"></span>
+      <header class="land-top"><a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a><span class="spacer"></span>${themeSwitch()}
         <a class="land-login" href="#/signin">Log in</a><a class="btn btn-accent" href="#/signup">Get started</a></header>
       <section class="land-hero">
         <div class="land-copy">
@@ -213,7 +230,7 @@
     </div>`;
   }
   function authCard(inner) {
-    $app.innerHTML = `<div class="auth"><div class="auth-card">
+    $app.innerHTML = `<div class="auth"><div class="auth-top">${themeSwitch()}</div><div class="auth-card">
       <a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a>
       <div class="card auth-box stack">${inner}</div>
       <a class="auth-back" href="#/">← Back</a>
@@ -556,7 +573,7 @@
   function navPopHtml(s, m) {
     return `<div class="navpop" role="dialog" aria-label="Question navigator">
       <div class="row"><b>${modTitle(s)} Questions</b><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="nav-toggle">Close</button></div>
-      <div class="legend" style="margin-top:8px"><span><i style="border:1.5px solid #f4885f;background:#f4885f"></i>Answered</span><span><i style="border:1.5px dashed #5a5a63"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div>
+      <div class="legend" style="margin-top:8px"><span><i style="border:1.5px solid var(--accent);background:var(--accent)"></i>Answered</span><span><i style="border:1.5px dashed var(--dim)"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div>
       ${navGridHtml(s, m)}
       <div style="text-align:center"><button class="btn btn-ghost btn-sm" data-act="goto-review">Go to Review Page</button></div>
     </div>`;
@@ -574,7 +591,7 @@
       <p class="muted">On test day, you won't be able to move on to the next module until time expires. For these practice questions, you can click <b>Submit module</b> when you're ready.</p>
       <div class="card" style="text-align:left">
         <div class="row"><b>${modTitle(s)} Questions</b><span class="spacer"></span>
-        <div class="legend"><span><i style="border:1.5px solid #f4885f;background:#f4885f"></i>Answered</span><span><i style="border:1.5px dashed #5a5a63"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div></div>
+        <div class="legend"><span><i style="border:1.5px solid var(--accent);background:var(--accent)"></i>Answered</span><span><i style="border:1.5px dashed var(--dim)"></i>Unanswered</span><span>${ICON.flag.replace('<svg', '<svg width="14" height="14" style="color:#e0623a"')} For review</span></div></div>
         ${navGridHtml(s, m)}
         ${un ? `<p class="small" style="color:var(--bad);margin:0">${un} question${un > 1 ? 's are' : ' is'} unanswered. There is no penalty for guessing.</p>` : `<p class="small muted" style="margin:0">All questions answered.</p>`}
       </div>
@@ -748,7 +765,7 @@
     const correctN = p.questions.filter((qq, i) => p.checked[i] && QB.isCorrect(qq, p.responses[i])).length;
     const checked = p.checked[p.current], resp = p.responses[p.current], ok = checked && QB.isCorrect(q, resp);
     const allDone = done === p.questions.length;
-    $app.innerHTML = shell('learn', `
+    $app.innerHTML = shell(route().parts[0] === 'hard' ? 'hard' : p.kind === 'redo' ? 'mistakes' : p.title === 'Warm-up' ? '' : 'drills', `
       <div class="page-head"><div><h1>${esc(p.title)}</h1>
         <p>${done}/${p.questions.length} answered · ${correctN} correct</p></div>
         <div class="row">${secOfSkill(q.skill) === 'math' ? `<button class="btn btn-ghost btn-sm" data-act="reference">${ICON.ref.replace('<svg', '<svg width="16" height="16"')} Reference</button>
@@ -815,7 +832,7 @@
         <div class="dark-panel stack">
           <span class="icon-circle orange">${ICON.fire}</span>
           <h2 style="margin:0">Choose a topic</h2>
-          ${QB.SECTIONS.map((sec) => `<div class="small" style="opacity:.7;margin-top:6px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${sec.name}</div>${QB.DOMAINS.filter((d) => d.section === sec.id).map((d) => `<a class="tab ${d.id === dom ? 'active' : ''}" style="display:block;text-align:center;text-decoration:none;${d.id === dom ? 'background:var(--orange);border-color:var(--orange)' : 'background:var(--navy);color:#fff;border-color:var(--orange)'}" href="#/hard?d=${d.id}">${d.name}</a>`).join('')}`).join('')}
+          ${QB.SECTIONS.map((sec) => `<div class="cap" style="margin:14px 0 4px">${sec.name}</div>${QB.DOMAINS.filter((d) => d.section === sec.id).map((d) => `<a class="topic ${d.id === dom ? 'on' : ''}" href="#/hard?d=${d.id}">${d.name}</a>`).join('')}`).join('')}
         </div>
         <div class="grid g3">${files.map((f) => {
           const pr = Engine.fileProgress(u, f);
@@ -890,15 +907,15 @@
     const W = 640, H = 220, L = 44, R = 16, T = 14, B = 30;
     const x = (i) => L + (data.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (data.length - 1));
     const y = (v) => T + ((800 - v) / 600) * (H - T - B);
-    const grid = [200, 400, 600, 800].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2a31" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#8d8d97">${v}</text>`).join('');
+    const grid = [200, 400, 600, 800].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--muted)">${v}</text>`).join('');
     const path = data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.score).toFixed(1)}`).join(' ');
-    const dots = data.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="4.5" fill="#f4885f" stroke="#141417" stroke-width="2"/>`).join('');
+    const dots = data.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="4.5" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2"/>`).join('');
     const hits = data.map((d, i) => `<circle class="hit" cx="${x(i)}" cy="${y(d.score)}" r="16" fill="transparent" data-tip="${d.score} · ${U.fmtDate(d.date)}"/>`).join('');
     const last = data[data.length - 1];
     return `<div class="chart-wrap" id="${key}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice test scores over time, latest ${last.score}">
-      ${grid}<path d="${path}" fill="none" stroke="#f4885f" stroke-width="2" stroke-linejoin="round"/>${dots}
-      <text x="${x(data.length - 1)}" y="${y(last.score) - 12}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3f3f5">${last.score}</text>
-      ${data.length > 1 ? `<text x="${L}" y="${H - 8}" font-size="11" fill="#8d8d97">Test 1</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="11" fill="#8d8d97">Test ${data.length}</text>` : `<text x="${x(0)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#8d8d97">Test 1</text>`}
+      ${grid}<path d="${path}" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}
+      <text x="${x(data.length - 1)}" y="${y(last.score) - 12}" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--text)">${last.score}</text>
+      ${data.length > 1 ? `<text x="${L}" y="${H - 8}" font-size="11" style="fill:var(--muted)">Test 1</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="11" style="fill:var(--muted)">Test ${data.length}</text>` : `<text x="${x(0)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--muted)">Test 1</text>`}
       ${hits}</svg><div class="chart-tip"></div></div>`;
   }
   function bindChart() {
@@ -1241,6 +1258,7 @@
     'demo-choose': (el) => { demoPick = +el.dataset.i; clearInterval(ticker); ticker = null; renderLanding(); },
     'side-min': () => { const v = sideState(); v.min = !v.min; saveSide(v); document.querySelector('.app').classList.toggle('min', v.min); },
     'side-group': (el) => { const v = sideState(), k = 'g:' + el.dataset.g; v[k] = !v[k]; saveSide(v); el.parentElement.classList.toggle('closed', v[k]); },
+    theme: (el) => { localStorage.setItem('satprep.theme', el.dataset.t); applyTheme(); document.querySelectorAll('.theme-sw button').forEach((b) => { const on = b.dataset.t === el.dataset.t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); },
     'side-open': () => document.querySelector('.app').classList.add('open'),
     'side-close': () => document.querySelector('.app').classList.remove('open'),
     warmup: () => {

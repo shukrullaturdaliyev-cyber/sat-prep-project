@@ -2,7 +2,7 @@
 
 A website for Digital SAT practice that covers both sections: Reading & Writing and Math.
 
-**Design:** dark theme with an orange accent taken from the logo, a left sidebar (Overview, Practice, Account) that can be collapsed, and a Home page with Start studying, Your progress, Where you stand, Activity and By section. "Easy mode" on Home hides everything but the basics.
+**Design:** dark theme with an orange accent taken from the logo, a left sidebar (Overview, Practice, Account) that can be collapsed, and a Home page with Start studying, Your progress, Where you stand, Activity and By section. "Easy mode" on Home hides everything but the basics. Light, Dark and System themes (switch in the sidebar, on the landing page and on the login page); System follows the device setting.
 
 ## Sections
 - **Landing page** (signed out): one live sample question with its recipe, plus Log in and Sign up.
