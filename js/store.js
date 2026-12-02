@@ -50,6 +50,7 @@
       if (data.users[key] || key === data.admin.username) return { error: 'That username is already taken. Log in instead, or pick another.' };
       const e = pwError(password); if (e) return { error: e };
       data.users[key] = { name, username: key, created: Date.now(), attempts: [], hardFiles: {}, inProgress: null, pass: U.makePassword(password) };
+      data.users[key].logins = [Date.now()];
       data.current = key; this.save();
       return { user: data.users[key] };
     },
@@ -62,7 +63,9 @@
         const e = pwError(password); if (e) return { error: `This profile was created before passwords. Choose a password to protect it. ${e}` };
         u.pass = U.makePassword(password); claimed = true;
       } else if (!U.checkPassword(password, u.pass)) return { error: 'Wrong username or password.' };
-      u.username = key; data.current = key; this.save();
+      u.username = key; data.current = key;
+      (u.logins = u.logins || []).push(Date.now()); if (u.logins.length > 300) u.logins.splice(0, u.logins.length - 300);
+      this.save();
       return { user: u, claimed };
     },
     changePassword(current, next) {

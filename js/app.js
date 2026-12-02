@@ -140,10 +140,12 @@
       body, 'SAT Prep · Not affiliated with the College Board.');
   }
 
-  const ADMIN_NAV = [['questions', 'Questions', 'list'], ['add', 'Add question', 'plus'], ['students', 'Students', 'users'], ['preview', 'Generator preview', 'eye'], ['settings', 'Account & data', 'gear']];
+  const ADMIN_NAV = [['overview', 'Overview', 'home'], ['students', 'Students', 'users'], ['activity', 'Activity', 'clock'], ['content', 'Tests & content', 'chart'],
+    ['questions', 'Questions', 'list'], ['add', 'Add question', 'plus'], ['preview', 'Generator preview', 'eye'], ['settings', 'Account & data', 'gear']];
   function adminShell(active, body) {
-    const groups = [['Admin', ADMIN_NAV.map(([k, l, ic]) => [`#/admin?tab=${k}`, l, ic])], ['Site', [['#/', 'Student site', 'home']]]];
-    return frame(sidebar(`#/admin?tab=${active}`, groups, '#/admin', 'Admin'), (ADMIN_NAV.find((x) => x[0] === active) || [, 'Admin'])[1],
+    const nav = ADMIN_NAV.map(([k, l, ic]) => [`#/admin?tab=${k}`, l, ic]);
+    const groups = [['Analytics', nav.slice(0, 4)], ['Content', nav.slice(4, 7)], ['Settings', [nav[7], ['#/', 'Student site', 'home']]]];
+    return frame(sidebar(`#/admin?tab=${active === 'student' ? 'students' : active}`, groups, '#/admin', 'Admin'), active === 'student' ? 'Student' : (ADMIN_NAV.find((x) => x[0] === active) || [, 'Admin'])[1],
       `<span class="userchip"><span class="avatar">${ICON.gear}</span><span>${esc(Store.adminName)}</span></span>
        <button class="iconbtn" data-act="admin-logout" title="Sign out of admin" aria-label="Sign out of admin">${ICON.exit}</button>`,
       body, 'Admin Panel · students never see this area.');
@@ -158,7 +160,7 @@
     const page = parts[0] || '';
     window.scrollTo(0, 0);
     // The admin area has its own account and session, separate from students.
-    if (page === 'admin') return Store.isAdmin() ? renderAdmin(params.get('tab') || 'questions', params.get('edit')) : renderAdminLogin();
+    if (page === 'admin') return Store.isAdmin() ? renderAdmin(params.get('tab') || 'overview', params.get('edit'), params) : renderAdminLogin();
     const u = Store.user();
     if (!u) return page === '' ? renderLanding() : renderLogin(page === 'signup' ? 'signup' : 'signin');
     if (page === 'signup' || page === 'signin') return go('#/');
@@ -348,7 +350,7 @@
     return {
       tests, rw, math, bestRW, bestMath, bestTotal, latest: tests[0] ? tests[0].score : null, best: bestTotal ?? bestMath ?? bestRW,
       answered: totals.t, accuracy: pct(totals.c, totals.t), solved, filesTotal: files.length,
-      lastActive: Math.max(u.created || 0, ...u.attempts.map((a) => a.date || 0), ...Object.values(u.hardFiles || {}).flatMap((f) => Object.values(f.answers || {}).map((x) => x.at || 0))),
+      lastActive: Math.max(u.created || 0, ...(u.logins || []), ...u.attempts.map((a) => a.date || 0), ...Object.values(u.hardFiles || {}).flatMap((f) => Object.values(f.answers || {}).map((x) => x.at || 0))),
     };
   }
   // Wrong answers from tests, drills and Hard Files that haven't been redone correctly yet.
@@ -356,11 +358,11 @@
     const fixed = u.fixed || {}, out = [];
     for (const a of u.attempts) (a.items || []).forEach((it, i) => {
       const key = `${a.id}:${i}`;
-      if (it.q && !it.correct && it.response !== null && it.response !== '' && !fixed[key]) out.push({ key, q: it.q });
+      if (it.q && it.q.stem && !it.correct && it.response !== null && it.response !== '' && !fixed[key]) out.push({ key, q: it.q });
     });
     for (const [fid, f] of Object.entries(u.hardFiles || {})) for (const [i, it] of Object.entries(f.answers || {})) {
       const key = `hf:${fid}:${i}`;
-      if (it.q && !it.correct && it.response !== null && it.response !== '' && !fixed[key]) out.push({ key, q: it.q });
+      if (it.q && it.q.stem && !it.correct && it.response !== null && it.response !== '' && !fixed[key]) out.push({ key, q: it.q });
     }
     return out;
   }
@@ -959,7 +961,8 @@
     const skill = {}; for (const it of a.items) { const s = (skill[it.q.skill] = skill[it.q.skill] || { c: 0, t: 0 }); s.t++; if (it.correct) s.c++; }
     const weakHere = Object.entries(skill).filter(([, v]) => v.c < v.t).sort((x, y) => x[1].c / x[1].t - y[1].c / y[1].t).slice(0, 3);
     const filter = route().params.get('show') || 'all';
-    const items = a.items.map((it, i) => ({ ...it, n: i })).filter((it) => filter === 'all' || (filter === 'wrong' ? !it.correct : it.marked));
+    const items = a.items.map((it, i) => ({ ...it, n: i })).filter((it) => it.q.stem && (filter === 'all' || (filter === 'wrong' ? !it.correct : it.marked)));
+    const slimOnly = !a.items.some((it) => it.q.stem);
     const isTest = a.type === 'test';
     $app.innerHTML = shell('results', `
       <div class="page-head"><div><h1>${esc(a.title)}</h1><p>${U.fmtDate(a.date)}</p></div>
@@ -983,7 +986,7 @@
       ${isTest ? pacingHtml(a) : ''}
       <div class="row" style="margin:28px 0 12px"><h2 style="margin:0">Answer review</h2><span class="spacer"></span>
         <div class="tabs" style="margin:0">${[['all', 'All'], ['wrong', 'Incorrect'], ...(isTest ? [['marked', 'Marked']] : [])].map(([k, l]) => `<a class="tab ${filter === k ? 'active' : ''}" style="text-decoration:none" href="#/results/${a.id}?show=${k}">${l}</a>`).join('')}</div></div>
-      <div class="stack">${items.length ? items.map((it) => reviewItem(it, isTest)).join('') : `<div class="card empty">No questions in this view.</div>`}</div>
+      <div class="stack">${items.length ? items.map((it) => reviewItem(it, isTest)).join('') : `<div class="card empty">${slimOnly ? 'The questions of this older attempt are not stored, so it can’t be reviewed.' : 'No questions in this view.'}</div>`}</div>
       <div class="row" style="margin-top:20px"><span class="spacer"></span><button class="btn btn-danger btn-sm" data-act="delete-attempt" data-id="${a.id}">Delete this attempt</button></div>`);
   }
   function pacingHtml(a) {
@@ -1005,7 +1008,7 @@
     const right = q.type === 'mcq' ? LETTERS[q.answer] : q.answerHtml;
     return `<details class="review-item"><summary>
       <span class="status-ico ${it.correct ? 'ok' : answered ? 'no' : 'skip'}" aria-label="${it.correct ? 'Correct' : answered ? 'Incorrect' : 'Omitted'}">${it.correct ? '✓' : answered ? '✕' : '–'}</span>
-      <b>${isTest ? `M${it.module} · Q${it.n % 22 + 1}` : `Q${it.n + 1}`}</b>
+      <b>${isTest ? `M${it.module} · Q${it.qn || it.n % 22 + 1}` : `Q${it.n + 1}`}</b>
       <span class="small muted">${esc(skillName(q.skill))}</span><span class="spacer"></span>
       ${it.marked ? `<span class="badge">Marked</span>` : ''}${diffBadge(q.difficulty)}
       <span class="small tnum">You: <b>${yours}</b> · Correct: <b>${right}</b></span>
@@ -1071,38 +1074,347 @@
   }
 
   // ======================= Admin =======================
-  function renderAdmin(tab, editId) {
+  function renderAdmin(tab, editId, params = new URLSearchParams()) {
     if (Store.adminMustChange) tab = 'settings'; // the default password must be replaced before anything else
+    const range = params.get('r') || '30';
     const heads = {
+      overview: ['Overview', 'How the platform is doing at a glance.'],
+      students: ['Students', 'Every student account on this device, with their progress.'],
+      activity: ['Activity', 'When students study, and how often.'],
+      content: ['Tests & content', 'Which tests and topics are used, scores and the hardest skills.'],
       questions: ['Manage questions', 'Your questions appear in Topic Drills, Practice Tests and (if hard) in Hard Files.'],
       add: [editId ? 'Edit question' : 'Add a question', 'Write the stem, choices and explanation. The preview updates as you go.'],
-      students: ['Students', 'Every student account on this device, with their progress.'],
       preview: ['Generator preview', 'Sample the built-in question templates by skill and difficulty.'],
-      settings: ['Account & data', 'Your admin sign-in details and platform backups.'],
+      settings: ['Account & data', 'Your admin sign-in details, sample data and platform backups.'],
     };
-    const [title, sub] = heads[tab] || heads.questions;
+    if (tab === 'student') return adminStudent(params.get('k'));
+    if (!heads[tab]) tab = 'overview';
+    const [title, sub] = heads[tab];
+    const ranged = ['overview', 'activity', 'content'].includes(tab);
     let body = '';
     if (tab === 'add') body = adminForm(editId);
-    else if (tab === 'students') body = adminStudents();
+    else if (tab === 'overview') body = adminOverview(range);
+    else if (tab === 'activity') body = adminActivity(range);
+    else if (tab === 'content') body = adminContent(range);
+    else if (tab === 'students') body = adminStudents(params);
     else if (tab === 'preview') body = adminPreview();
     else if (tab === 'settings') body = adminSettings();
     else body = adminList();
-    $app.innerHTML = adminShell(tab === 'add' ? 'add' : tab in heads ? tab : 'questions', `
-      <div class="page-head"><div><div class="eyebrow">Admin Panel</div><h1>${title}</h1><p>${sub}</p></div></div>
-      ${body}`);
+    const noData = ranged && !Object.keys(Store.data.users).length;
+    $app.innerHTML = adminShell(tab, `
+      <div class="page-head"><div><h1>${title}</h1><p>${sub}</p></div>
+        ${ranged && !noData ? rangeSwitch(tab, range) : ''}</div>
+      ${noData ? `<div class="card empty">${ICON.chart}<h3>No students yet</h3><p>Charts fill in as students use the site. To see how it looks, load sample data.</p><button class="btn btn-accent" data-act="sample-load">Load sample data</button></div>` : body}`);
     if (tab === 'add') bindAdminForm(editId);
     if (tab === 'settings') bindAdminSettings();
+    if (tab === 'students') bindAdminStudents();
+    Charts.mount();
   }
-  function adminStudents() {
-    const rows = Object.entries(Store.data.users).map(([k, x]) => ({ k, x, ...userSummary(x), streak: streakInfo(x).streak }))
-      .sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
-    if (!rows.length) return `<div class="card empty">No student accounts yet. Students create one on the sign-in page.</div>`;
-    return `<div class="card"><table class="table"><thead><tr><th>Student</th><th>Username</th><th class="num">Tests</th><th class="num">Best</th><th class="num">Accuracy</th><th class="num">Streak</th><th>Last active</th><th></th></tr></thead><tbody>
-      ${rows.map((r) => `<tr><td><b>${esc(r.x.name)}</b>${r.x.pass ? '' : ' <span class="badge medium" title="Created before passwords existed">No password</span>'}</td><td class="muted">@${esc(r.k)}</td>
-        <td class="num tnum">${r.tests.length}</td><td class="num tnum">${r.best ?? '—'}</td><td class="num tnum">${r.answered ? r.accuracy + '%' : '—'}</td><td class="num tnum">${r.streak}</td>
-        <td class="small muted">${U.fmtDate(r.lastActive)}</td>
-        <td class="num" style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-act="admin-reset-pw" data-k="${esc(r.k)}">Reset password</button> <button class="btn btn-danger btn-sm" data-act="admin-del-user" data-k="${esc(r.k)}">Delete</button></td></tr>`).join('')}
-      </tbody></table></div>`;
+  const RANGES = [['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time']];
+  const rangeSwitch = (tab, r) => `<div class="tabs seg" style="margin:0" role="tablist" aria-label="Time range">${RANGES.map(([k, l]) => `<a class="tab ${k === r ? 'active' : ''}" role="tab" aria-selected="${k === r}" href="#/admin?tab=${tab}&r=${k}">${l}</a>`).join('')}</div>`;
+
+  // ======================= Admin analytics: data =======================
+  const DAY = 864e5;
+  const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const KIND_LABEL = { full: 'Full SAT', rw: 'R&W test', math: 'Math test', drill: 'Topic drill', hard: 'Hard File' };
+  const relTime = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : m < 2880 ? 'yesterday' : `${Math.round(m / 1440)} days ago`; };
+  const statusOf = (last) => { const d = (Date.now() - last) / DAY; return d <= 2 ? ['Active', 'good'] : d <= 7 ? ['Idle', 'medium'] : ['Inactive', 'bad']; };
+  function gather() {
+    const users = Object.entries(Store.data.users).map(([k, u]) => ({ k, u, s: userSummary(u), streak: streakInfo(u).streak }));
+    const ev = [];
+    for (const { k, u } of users) {
+      for (const a of u.attempts) {
+        const its = a.items || [], answered = its.filter((it) => it.response !== null && it.response !== '');
+        ev.push({ k, t: a.date, start: a.date - (a.duration || 0) * 1000, kind: a.type === 'test' ? a.section || 'math' : 'drill', n: answered.length, c: its.filter((it) => it.correct).length, dur: a.duration || 0, a });
+      }
+      for (const [fid, f] of Object.entries(u.hardFiles || {})) for (const x of Object.values(f.answers || {})) if (x.at) ev.push({ k, t: x.at, start: x.at - 95e3, kind: 'hard', n: 1, c: x.correct ? 1 : 0, dur: 95, fid });
+      for (const t of u.logins || []) ev.push({ k, t, start: t, kind: 'login', n: 0, c: 0, dur: 0 });
+    }
+    return { users, ev };
+  }
+  function windowOf(range, ev) {
+    const now = Date.now();
+    if (range === 'all') { const first = Math.min(now - 7 * DAY, ...ev.map((e) => e.t)); return { from: dayStart(first), to: now, days: Math.ceil((now - dayStart(first)) / DAY) }; }
+    const days = +range; return { from: dayStart(now) - (days - 1) * DAY, to: now, days };
+  }
+  const inWin = (ev, w) => ev.filter((e) => e.t >= w.from && e.t <= w.to);
+  function daily(ev, w, fn) {
+    const out = Array.from({ length: w.days }, (_, i) => ({ t: w.from + i * DAY, xs: [] }));
+    for (const e of ev) { const i = Math.floor((dayStart(e.t) - w.from) / DAY); if (i >= 0 && i < out.length) out[i].xs.push(e); }
+    return out.map((d) => ({ t: d.t, v: fn(d.xs) }));
+  }
+  // Long ranges are shown per week so charts stay readable.
+  function bucketed(ev, w, fn) {
+    const d = daily(ev, w, (xs) => xs);
+    if (w.days <= 92) return d.map((x) => ({ label: U.fmtDate(x.t).replace(/, \d{4}$/, ''), v: fn(x.v) }));
+    const out = [];
+    for (let i = 0; i < d.length; i += 7) { const chunk = d.slice(i, i + 7); out.push({ label: `Week of ${U.fmtDate(chunk[0].t).replace(/, \d{4}$/, '')}`, v: fn(chunk.flatMap((x) => x.v)) }); }
+    return out;
+  }
+  const distinct = (xs) => new Set(xs.map((e) => e.k)).size;
+  const sumN = (xs) => xs.reduce((a, e) => a + e.n, 0);
+  const pctS = (v) => `${Math.round(v)}%`;
+  function delta(cur, prev, unit = '') {
+    if (!prev && !cur) return '';
+    if (!prev) return `<span class="delta up">${ICON.trend} new</span>`;
+    const d = Math.round(((cur - prev) / prev) * 100);
+    return `<span class="delta ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}%${unit}</span>`;
+  }
+  const kpi = (icon, label, value, sub, d = '') => `<div class="kpi"><div class="kpi-top"><span class="ic">${ICON[icon]}</span>${d}</div><div class="v tnum">${value}</div><div class="l">${label}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const panel = (title, sub, inner, extra = '') => `<div class="card panel"><div class="panel-head"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>${inner}</div>`;
+  const shortDay = (l) => l.replace(/^Week of /, '');
+  const rangeWord = (r) => (r === 'all' ? 'all time' : `last ${r} days`);
+
+  // ======================= Admin: Overview =======================
+  function adminOverview(range) {
+    const { users, ev } = gather(), w = windowOf(range, ev), cur = inWin(ev, w);
+    const prevW = { from: w.from - w.days * DAY, to: w.from - 1, days: w.days }, prev = inWin(ev, prevW);
+    const work = (xs) => xs.filter((e) => e.kind !== 'login');
+    const tests = (xs) => xs.filter((e) => ['full', 'rw', 'math'].includes(e.kind));
+    const acc = (xs) => { const n = sumN(work(xs)), c = work(xs).reduce((a, e) => a + e.c, 0); return n ? (100 * c) / n : 0; };
+    const hours = (xs) => work(xs).reduce((a, e) => a + e.dur, 0) / 3600;
+    const newU = users.filter((x) => x.u.created >= w.from).length, newPrev = users.filter((x) => x.u.created >= prevW.from && x.u.created < w.from).length;
+    const totals = users.map((x) => x.s.bestTotal).filter((v) => v !== null);
+    const avgTotal = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length / 10) * 10 : '—';
+    const solved = users.reduce((a, x) => a + Object.values(x.u.hardFiles || {}).filter((f) => f.solvedAt && f.solvedAt >= w.from).length, 0);
+    const dau = bucketed(cur, w, distinct), qpd = bucketed(work(cur), w, sumN);
+    const hourly = Array(24).fill(0); for (const e of work(cur)) hourly[new Date(e.start).getHours()] += e.n;
+    const peak = hourly.indexOf(Math.max(...hourly));
+    const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+    const usage = ['full', 'rw', 'math', 'drill', 'hard'].map((k) => { const xs = work(cur).filter((e) => e.kind === k); return { k, n: k === 'hard' ? new Set(xs.map((e) => e.k + e.fid)).size : xs.length, users: distinct(xs) }; });
+    const top = users.filter((x) => x.s.bestTotal !== null).sort((a, b) => b.s.bestTotal - a.s.bestTotal).slice(0, 6);
+    const attention = users.map((x) => ({ ...x, last: x.s.lastActive })).filter((x) => Date.now() - x.last > 7 * DAY).sort((a, b) => a.last - b.last).slice(0, 6);
+    const feed = [...work(ev).filter((e) => e.kind !== 'hard'), ...users.map((x) => ({ k: x.k, t: x.u.created, kind: 'signup' }))].sort((a, b) => b.t - a.t).slice(0, 9);
+    const nameOf = (k) => esc((Store.data.users[k] || {}).name || k);
+    const feedText = (e) => e.kind === 'signup' ? 'created an account' : e.kind === 'drill' ? `finished a drill · <b>${e.a.correct}/${e.a.total}</b>` : `finished ${KIND_LABEL[e.kind]} · <b>${e.a.score}</b>`;
+    return `
+      <div class="kpi-grid">
+        ${kpi('users', 'Students', users.length, `${newU} new · ${rangeWord(range)}`, range === 'all' ? '' : delta(newU, newPrev))}
+        ${kpi('fire', 'Active students', distinct(cur), `${users.length ? Math.round((100 * distinct(cur)) / users.length) : 0}% of all students`, range === 'all' ? '' : delta(distinct(cur), distinct(prev)))}
+        ${kpi('target', 'Questions answered', Charts.fmtN(sumN(work(cur))), `${(sumN(work(cur)) / Math.max(1, distinct(cur))).toFixed(0)} per active student`, range === 'all' ? '' : delta(sumN(work(cur)), sumN(work(prev))))}
+        ${kpi('test', 'Tests completed', tests(cur).length, `${tests(cur).filter((e) => e.kind === 'full').length} full SATs`, range === 'all' ? '' : delta(tests(cur).length, tests(prev).length))}
+        ${kpi('check', 'Average accuracy', pctS(acc(cur)), 'All answers in this period', range === 'all' ? '' : `<span class="delta ${acc(cur) >= acc(prev) ? 'up' : 'down'}">${acc(cur) >= acc(prev) ? '▲' : '▼'} ${Math.abs(acc(cur) - acc(prev)).toFixed(1)} pts</span>`)}
+        ${kpi('clock', 'Study time', `${Math.round(hours(cur))}h`, `${Math.round((hours(cur) * 60) / Math.max(1, distinct(cur)))} min per active student`, range === 'all' ? '' : delta(hours(cur), hours(prev)))}
+        ${kpi('trophy', 'Average best total', avgTotal, `${totals.length} students with a total score`)}
+        ${kpi('bolt', 'Hard Files solved', solved, rangeWord(range))}
+      </div>
+      <div class="admin-grid g-2-1">
+        ${panel('Daily active students', `Students who logged in or practiced · ${rangeWord(range)}`, Charts.slot((w) => Charts.line([{ name: 'Active students', cls: 'c1', values: dau.map((d) => d.v) }], dau.map((d) => d.label), { w,  label: 'Daily active students', short: shortDay })))}
+        ${panel('Peak hours', `Busiest at <b>${hh(peak)}–${hh((peak + 1) % 24)}</b>`, Charts.slot((w) => Charts.bars(hourly.map((v, h) => ({ label: `${hh(h)}–${hh((h + 1) % 24)}`, short: String(h), value: v, hi: h === peak, tip: `${hh(h)}–${hh((h + 1) % 24)}: ${v} questions` })), { w,  label: 'Questions answered by hour of day', every: 3, h: 220 })))}
+      </div>
+      <div class="admin-grid g-2-1">
+        ${panel('Questions answered', `Per ${w.days > 92 ? 'week' : 'day'} · ${rangeWord(range)}`, Charts.slot((w) => Charts.bars(qpd.map((d) => ({ label: d.label, short: shortDay(d.label), value: d.v })), { w,  label: 'Questions answered per day' })))}
+        ${panel('Most used', 'Sessions by type', Charts.hbars(usage.map((x) => ({ label: KIND_LABEL[x.k], value: x.n, text: String(x.n), tip: `${KIND_LABEL[x.k]}: ${x.n} sessions by ${x.users} students` }))), `<a class="small" href="#/admin?tab=content&r=${range}">Details ${ICON.chevR}</a>`)}
+      </div>
+      <div class="admin-grid g-3">
+        ${panel('Top students', 'By best total score', top.length ? `<div class="mini-list">${top.map((x, i) => `<a href="#/admin?tab=student&k=${encodeURIComponent(x.k)}"><span class="rank">${i + 1}</span><span class="who"><b>${esc(x.u.name)}</b><small>R&amp;W ${x.s.bestRW} · Math ${x.s.bestMath}</small></span><b class="tnum">${x.s.bestTotal}</b></a>`).join('')}</div>` : '<p class="muted small">No total scores yet.</p>')}
+        ${panel('Needs attention', 'No activity for over a week', attention.length ? `<div class="mini-list">${attention.map((x) => `<a href="#/admin?tab=student&k=${encodeURIComponent(x.k)}"><span class="avatar sm">${esc(x.u.name[0])}</span><span class="who"><b>${esc(x.u.name)}</b><small>Last active ${relTime(x.last)}</small></span>${ICON.chevR}</a>`).join('')}</div>` : '<p class="muted small">Everyone has been active this week.</p>')}
+        ${panel('Recent activity', '', `<div class="feed">${feed.map((e) => `<div><span class="avatar sm">${nameOf(e.k)[0]}</span><span><b>${nameOf(e.k)}</b> ${feedText(e)}<small>${relTime(e.t)}</small></span></div>`).join('')}</div>`)}
+      </div>`;
+  }
+
+  // ======================= Admin: Activity =======================
+  function adminActivity(range) {
+    const { users, ev } = gather(), w = windowOf(range, ev), cur = inWin(ev, w);
+    const work = cur.filter((e) => e.kind !== 'login');
+    const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const m = WD.map(() => Array(24).fill(0)); for (const e of work) { const d = new Date(e.start); m[(d.getDay() + 6) % 7][d.getHours()] += e.n; }
+    const byDay = WD.map((l, i) => ({ label: l, value: m[i].reduce((a, b) => a + b, 0) }));
+    const topDay = byDay.reduce((a, b) => (b.value > a.value ? b : a), byDay[0]);
+    const hourly = Array(24).fill(0); for (const e of work) hourly[new Date(e.start).getHours()] += e.n;
+    const peak = hourly.indexOf(Math.max(...hourly));
+    const hh = (h) => `${String(h).padStart(2, '0')}:00`;
+    // Sessions: activity of one student with gaps under 30 minutes.
+    const sessions = []; const byUser = {};
+    for (const e of cur) (byUser[e.k] = byUser[e.k] || []).push(e);
+    for (const xs of Object.values(byUser)) {
+      xs.sort((a, b) => a.start - b.start); let s0 = null, s1 = 0;
+      for (const e of xs) { if (s0 === null || e.start - s1 > 30 * 60e3) { if (s0 !== null) sessions.push((s1 - s0) / 60e3); s0 = e.start; } s1 = Math.max(s1, e.t); }
+      if (s0 !== null) sessions.push((s1 - s0) / 60e3);
+    }
+    const bins = [[0, 5, '<5'], [5, 15, '5–15'], [15, 30, '15–30'], [30, 60, '30–60'], [60, 120, '1–2 h'], [120, 1e9, '2 h+']];
+    const sessHist = bins.map(([a, b, l]) => ({ label: `${l} min`.replace(' h min', ' h').replace('h+ min', 'h+'), short: l, value: sessions.filter((x) => x >= a && x < b).length }));
+    const avgSess = sessions.length ? Math.round(sessions.reduce((a, b) => a + b, 0) / sessions.length) : 0;
+    const wau = bucketed(cur, w, distinct);
+    const weeks = []; const now = Date.now();
+    const nW = Math.min(12, Math.max(4, Math.ceil(w.days / 7)));
+    for (let i = nW - 1; i >= 0; i--) { const to = dayStart(now) + DAY - i * 7 * DAY, from = to - 7 * DAY; weeks.push({ label: `Week of ${U.fmtDate(from).replace(/, \d{4}$/, '')}`, short: U.fmtDate(from).replace(/, \d{4}$/, ''), signups: users.filter((x) => x.u.created >= from && x.u.created < to).length, active: distinct(ev.filter((e) => e.t >= from && e.t < to)) }); }
+    const activeDays = users.map((x) => new Set(cur.filter((e) => e.k === x.k).map((e) => dayStart(e.t))).size).filter(Boolean);
+    const avgDays = activeDays.length ? (activeDays.reduce((a, b) => a + b, 0) / activeDays.length / Math.max(1, w.days / 7)).toFixed(1) : 0;
+    const logins = cur.filter((e) => e.kind === 'login');
+    return `
+      <div class="kpi-grid">
+        ${kpi('clock', 'Peak hour', `${hh(peak)}`, `${hourly[peak]} questions in that hour · ${rangeWord(range)}`)}
+        ${kpi('calendar', 'Busiest day', topDay.value ? topDay.label : '—', `${topDay.value} questions`)}
+        ${kpi('timer', 'Average session', `${avgSess} min`, `${sessions.length} sessions`)}
+        ${kpi('fire', 'Active days per week', avgDays, 'Average per active student')}
+        ${kpi('user', 'Logins', logins.length, `${distinct(logins)} students`)}
+      </div>
+      ${panel('When students study', `Questions answered by weekday and hour · ${rangeWord(range)}`, Charts.heat(m, WD, Array.from({ length: 24 }, (_, h) => hh(h)), { label: 'Activity by weekday and hour', fmt: (v) => `${v} questions` }))}
+      <div class="admin-grid g-2">
+        ${panel('Peak hours', `Busiest at <b>${hh(peak)}–${hh((peak + 1) % 24)}</b>`, Charts.slot((w) => Charts.bars(hourly.map((v, h) => ({ label: `${hh(h)}–${hh((h + 1) % 24)}`, short: String(h), value: v, hi: h === peak, tip: `${hh(h)}–${hh((h + 1) % 24)}: ${v} questions` })), { w,  label: 'Questions by hour', every: 3 })))}
+        ${panel('By weekday', 'Questions answered', Charts.slot((w) => Charts.bars(byDay.map((d) => ({ ...d, hi: d === topDay })), { w,  label: 'Questions by weekday', barMax: 46 })))}
+      </div>
+      <div class="admin-grid g-2">
+        ${panel('Active students', `Per ${w.days > 92 ? 'week' : 'day'} · ${rangeWord(range)}`, Charts.slot((w) => Charts.line([{ name: 'Active students', cls: 'c1', values: wau.map((d) => d.v) }], wau.map((d) => d.label), { w,  label: 'Active students', short: shortDay })))}
+        ${panel('Sign-ups and weekly active students', `Last ${nW} weeks`, Charts.slot((w) => Charts.line([{ name: 'Weekly active', cls: 'c1', values: weeks.map((x) => x.active) }, { name: 'New sign-ups', cls: 'c2', values: weeks.map((x) => x.signups) }], weeks.map((x) => x.label), { w,  label: 'Sign-ups and weekly active students', short: shortDay, area: false })) + Charts.legend([['Weekly active', 'c1'], ['New sign-ups', 'c2']]))}
+      </div>
+      ${panel('Session length', `How long students stay · average ${avgSess} min`, Charts.slot((w) => Charts.bars(sessHist, { w,  label: 'Session length', barMax: 60, h: 200 })))}`;
+  }
+
+  // ======================= Admin: Tests & content =======================
+  function adminContent(range) {
+    const { users, ev } = gather(), w = windowOf(range, ev), cur = inWin(ev, w).filter((e) => e.kind !== 'login');
+    const attempts = cur.filter((e) => e.a).map((e) => e.a), tests = attempts.filter((a) => a.type === 'test');
+    const usage = ['full', 'rw', 'math', 'drill', 'hard'].map((k) => { const xs = cur.filter((e) => e.kind === k); return { k, n: k === 'hard' ? new Set(xs.map((e) => e.k + e.fid)).size : xs.length, users: distinct(xs) }; });
+    const fulls = tests.filter((a) => a.section === 'full').map((a) => a.score);
+    const secScores = (sec) => tests.flatMap((a) => (a.section === 'full' ? (a.parts || []).filter((p) => p.section === sec).map((p) => ({ s: p.score, route: p.route, t: a.date })) : (a.section || 'math') === sec ? [{ s: a.score, route: a.route, t: a.date }] : []));
+    const rw = secScores('rw'), math = secScores('math');
+    const hist = (xs, lo, hi, step) => { const out = []; for (let v = lo; v < hi; v += step) out.push({ label: `${v}–${v + step - 10}`, short: String(v), value: xs.filter((x) => x >= v && (x < v + step || (v + step >= hi && x <= hi))).length }); return out; };
+    const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 10) * 10 : null);
+    // Average section score per week
+    const nW = Math.min(12, Math.max(4, Math.ceil(w.days / 7))), wk = [];
+    for (let i = nW - 1; i >= 0; i--) { const to = dayStart(Date.now()) + DAY - i * 7 * DAY, from = to - 7 * DAY; wk.push({ label: `Week of ${U.fmtDate(from).replace(/, \d{4}$/, '')}`, rw: avg(secScores('rw').filter((x) => x.t >= from && x.t < to).map((x) => x.s)), math: avg(secScores('math').filter((x) => x.t >= from && x.t < to).map((x) => x.s)) }); }
+    const allWk = []; for (let i = nW - 1; i >= 0; i--) { const to = dayStart(Date.now()) + DAY - i * 7 * DAY, from = to - 7 * DAY; const r = ev.filter((e) => e.a && e.a.type === 'test' && e.t >= from && e.t < to).map((e) => e.a); allWk.push(r); }
+    const wk2 = allWk.map((r, i) => { const pick = (sec) => avg(r.flatMap((a) => (a.section === 'full' ? (a.parts || []).filter((p) => p.section === sec).map((p) => p.score) : (a.section || 'math') === sec ? [a.score] : []))); return { label: wk[i].label, rw: pick('rw'), math: pick('math') }; });
+    const routes = [...rw, ...math];
+    // Item-level stats from every answered question in range (tests, drills, Hard Files)
+    const items = [];
+    for (const a of attempts) for (const it of a.items || []) if (it.q && it.response !== null && it.response !== '') items.push({ q: it.q, c: it.correct, spent: it.spent, sec: it.section });
+    for (const { u } of users) for (const f of Object.values(u.hardFiles || {})) for (const x of Object.values(f.answers || {})) if (x.at >= w.from && x.q) items.push({ q: x.q, c: x.correct });
+    const bySkill = {}; for (const it of items) { const k = it.q.skill; if (!QB.skillById[k]) continue; const b = (bySkill[k] = bySkill[k] || { n: 0, c: 0 }); b.n++; if (it.c) b.c++; }
+    const skills = Object.entries(bySkill).map(([k, b]) => ({ k, ...b, acc: b.c / b.n }));
+    const hardest = skills.filter((x) => x.n >= 15).sort((a, b) => a.acc - b.acc).slice(0, 8);
+    const practiced = skills.slice().sort((a, b) => b.n - a.n).slice(0, 8);
+    const byDom = QB.DOMAINS.map((d) => { const xs = items.filter((it) => it.q.domain === d.id); return { d, n: xs.length, acc: xs.length ? xs.filter((x) => x.c).length / xs.length : 0 }; });
+    const byDiff = ['easy', 'medium', 'hard'].map((df) => { const xs = items.filter((it) => it.q.difficulty === df); return { df, n: xs.length, acc: xs.length ? (100 * xs.filter((x) => x.c).length) / xs.length : 0 }; });
+    const timing = ['rw', 'math'].map((sec) => { const xs = items.filter((it) => it.sec === sec && it.spent); return { sec, avg: xs.length ? Math.round(xs.reduce((a, b) => a + b.spent, 0) / xs.length) : 0, target: sec === 'rw' ? 71 : 95 }; });
+    const files = Engine.hardFiles(), fileUse = files.map((f) => { let started = 0, solved = 0; for (const { u } of users) { const x = (u.hardFiles || {})[f.id]; if (x && Object.keys(x.answers || {}).length) { started++; if (x.solvedAt) solved++; } } return { f, started, solved }; }).filter((x) => x.started).sort((a, b) => b.started - a.started).slice(0, 8);
+    const secName2 = (sk) => secName(secOfSkill(sk));
+    return `
+      <div class="kpi-grid">
+        ${kpi('test', 'Tests completed', tests.length, `${fulls.length} full · ${tests.filter((a) => a.section === 'rw').length} R&amp;W · ${tests.filter((a) => a.section === 'math').length} Math`)}
+        ${kpi('trophy', 'Average full SAT', avg(fulls) ?? '—', fulls.length ? `Best ${Math.max(...fulls)}` : 'No full SATs yet')}
+        ${kpi('book', 'Average R&W', avg(rw.map((x) => x.s)) ?? '—', `${rw.length} section scores`)}
+        ${kpi('calc', 'Average Math', avg(math.map((x) => x.s)) ?? '—', `${math.length} section scores`)}
+        ${kpi('target', 'Questions answered', Charts.fmtN(items.length), `${items.length ? Math.round((100 * items.filter((x) => x.c).length) / items.length) : 0}% correct`)}
+      </div>
+      <div class="admin-grid g-1-1">
+        ${panel('Most used', `Sessions by type · ${rangeWord(range)}`, Charts.hbars(usage.map((x) => ({ label: KIND_LABEL[x.k], value: x.n, text: `${x.n}`, tip: `${KIND_LABEL[x.k]}: ${x.n} sessions by ${x.users} students` }))) + `<p class="small muted" style="margin:12px 0 0">Hard Files count each file a student started.</p>`)}
+        ${panel('Module 2 route', 'Share of section tests that reached the harder Module 2', routes.length ? Charts.stack([{ label: 'Harder Module 2', value: routes.filter((x) => x.route === 'hard').length, cls: 'c1' }, { label: 'Easier Module 2', value: routes.filter((x) => x.route !== 'hard').length, cls: 'c2' }]) : '<p class="muted small">No tests yet.</p>')}
+      </div>
+      <div class="admin-grid g-1-1">
+        ${panel('Full SAT scores', `Distribution of ${fulls.length} full tests`, fulls.length ? Charts.slot((w) => Charts.bars(hist(fulls, 400, 1600, 100), { w,  label: 'Full SAT score distribution', barMax: 40 })) : '<p class="muted small">No full SATs in this period.</p>')}
+        ${panel('Average section score by week', `Last ${nW} weeks`, Charts.slot((w) => Charts.line([{ name: 'Reading & Writing', cls: 'c2', values: wk2.map((x) => x.rw) }, { name: 'Math', cls: 'c1', values: wk2.map((x) => x.math) }], wk2.map((x) => x.label), { w,  min: 200, max: 800, ticks: 3, area: false, dots: true, connect: true, label: 'Average section score by week', short: shortDay })) + Charts.legend([['Reading & Writing', 'c2'], ['Math', 'c1']]))}
+      </div>
+      <div class="admin-grid g-1-1">
+        ${panel('Reading &amp; Writing scores', `${rw.length} section scores`, rw.length ? Charts.slot((w) => Charts.bars(hist(rw.map((x) => x.s), 200, 800, 50), { w,  label: 'R&W score distribution', cls: 'c2', barMax: 30 })) : '<p class="muted small">No scores yet.</p>')}
+        ${panel('Math scores', `${math.length} section scores`, math.length ? Charts.slot((w) => Charts.bars(hist(math.map((x) => x.s), 200, 800, 50), { w,  label: 'Math score distribution', barMax: 30 })) : '<p class="muted small">No scores yet.</p>')}
+      </div>
+      <div class="admin-grid g-1-1">
+        ${panel('Accuracy by domain', 'All questions answered in this period', Charts.hbars(byDom.map((x) => ({ label: x.d.name, value: Math.round(x.acc * 100), text: x.n ? `${Math.round(x.acc * 100)}%` : '—', cls: x.d.section === 'rw' ? 'c2' : 'c1', tip: `${x.d.name} (${secName(x.d.section)}): ${Math.round(x.acc * 100)}% of ${x.n} answers` })), { max: 100 }) + Charts.legend([['Reading & Writing', 'c2'], ['Math', 'c1']]))}
+        ${panel('Accuracy by difficulty', 'Should fall as questions get harder', Charts.slot((w) => Charts.bars(byDiff.map((x) => ({ label: x.df[0].toUpperCase() + x.df.slice(1), value: Math.round(x.acc), tip: `${x.df}: ${Math.round(x.acc)}% of ${x.n} answers` })), { w,  max: 100, fmt: (v) => `${Math.round(v)}%`, barMax: 70, h: 200, label: 'Accuracy by difficulty' })) + `<div class="timing">${timing.map((t) => `<div><span>${secName(t.sec)} · time per question</span><b class="tnum">${t.avg ? U.fmtTime(t.avg) : '—'}</b><small>Test-day pace ${U.fmtTime(t.target)}</small></div>`).join('')}</div>`)}
+      </div>
+      <div class="admin-grid g-1-1">
+        ${panel('Hardest skills', 'Lowest accuracy (at least 15 answers)', hardest.length ? Charts.hbars(hardest.map((x) => ({ label: skillName(x.k), html: `${esc(skillName(x.k))} <small class="muted">${secName2(x.k)}</small>`, value: Math.round(x.acc * 100), text: `${Math.round(x.acc * 100)}%`, cls: secOfSkill(x.k) === 'rw' ? 'c2' : 'c1', tip: `${skillName(x.k)}: ${Math.round(x.acc * 100)}% of ${x.n} answers` })), { max: 100 }) : '<p class="muted small">Not enough answers yet.</p>')}
+        ${panel('Most practiced skills', 'Questions answered', Charts.hbars(practiced.map((x) => ({ label: skillName(x.k), html: `${esc(skillName(x.k))} <small class="muted">${secName2(x.k)}</small>`, value: x.n, cls: secOfSkill(x.k) === 'rw' ? 'c2' : 'c1', tip: `${skillName(x.k)}: ${x.n} answers, ${Math.round(x.acc * 100)}% correct` }))))}
+      </div>
+      ${panel('Most used Hard Files', 'Students who started each file, and how many finished it', fileUse.length ? `<table class="table"><thead><tr><th>Hard File</th><th>Section</th><th class="num">Started</th><th class="num">Solved</th><th style="width:28%">Solve rate</th></tr></thead><tbody>${fileUse.map((x) => `<tr><td><b>${esc(x.f.title)}</b></td><td class="muted">${secName(QB.sectionOf(x.f.domain))}</td><td class="num">${x.started}</td><td class="num">${x.solved}</td><td><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="meter" style="flex:1"><span style="width:${Math.round((100 * x.solved) / x.started)}%"></span></span><span class="tnum small">${Math.round((100 * x.solved) / x.started)}%</span></div></td></tr>`).join('')}</tbody></table>` : '<p class="muted small">No Hard Files started yet.</p>')}`;
+  }
+
+  // ======================= Admin: Students =======================
+  const STUDENT_SORTS = { active: 'Last active', name: 'Name', total: 'Best total', questions: 'Questions', accuracy: 'Accuracy', joined: 'Joined' };
+  function adminStudents(params) {
+    const { users } = gather();
+    if (!users.length) return `<div class="card empty">${ICON.users}<h3>No student accounts yet</h3><p>Students create one on the sign-up page.</p><button class="btn btn-accent" data-act="sample-load">Load sample data</button></div>`;
+    const sort = params.get('sort') || 'active';
+    const sorters = { active: (a, b) => b.s.lastActive - a.s.lastActive, name: (a, b) => a.u.name.localeCompare(b.u.name), total: (a, b) => (b.s.bestTotal ?? -1) - (a.s.bestTotal ?? -1), questions: (a, b) => b.s.answered - a.s.answered, accuracy: (a, b) => b.s.accuracy - a.s.accuracy, joined: (a, b) => b.u.created - a.u.created };
+    users.sort(sorters[sort] || sorters.active);
+    const counts = { Active: 0, Idle: 0, Inactive: 0 }; users.forEach((x) => counts[statusOf(x.s.lastActive)[0]]++);
+    return `
+      <div class="kpi-grid kpi-4">
+        ${kpi('users', 'Students', users.length, `${users.filter((x) => x.u.sample).length} sample`)}
+        ${kpi('fire', 'Active', counts.Active, 'Studied in the last 2 days')}
+        ${kpi('clock', 'Idle', counts.Idle, '3–7 days since last visit')}
+        ${kpi('alert', 'Inactive', counts.Inactive, 'Over a week away')}
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <input class="input" id="stuSearch" type="search" placeholder="Search by name or username" aria-label="Search students">
+          <select class="input" id="stuStatus" aria-label="Filter by status"><option value="">All statuses</option><option>Active</option><option>Idle</option><option>Inactive</option></select>
+          <select class="input" id="stuSort" aria-label="Sort by">${Object.entries(STUDENT_SORTS).map(([k, l]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>
+          <button class="btn btn-ghost btn-sm" data-act="students-csv">Export CSV</button>
+        </div>
+        <div class="table-scroll"><table class="table students"><thead><tr><th>Student</th><th>Status</th><th>Joined</th><th>Last active</th><th class="num">Tests</th><th class="num">Questions</th><th class="num">Accuracy</th><th class="num">Best total</th><th class="num">R&amp;W</th><th class="num">Math</th><th class="num">Target</th><th>SAT date</th><th class="num">Streak</th></tr></thead><tbody>
+        ${users.map((x) => { const [st, cls] = statusOf(x.s.lastActive); return `<tr class="clickrow" data-href="#/admin?tab=student&k=${encodeURIComponent(x.k)}" data-search="${esc((x.u.name + ' ' + x.k).toLowerCase())}" data-status="${st}">
+          <td><a class="who-cell" href="#/admin?tab=student&k=${encodeURIComponent(x.k)}"><span class="avatar sm">${esc(x.u.name[0])}</span><span><b>${esc(x.u.name)}</b><small>@${esc(x.k)}${x.u.sample ? ' · sample' : ''}</small></span></a></td>
+          <td><span class="badge ${cls}">${st}</span></td><td class="small muted nowrap">${U.fmtDate(x.u.created)}</td><td class="small nowrap">${relTime(x.s.lastActive)}</td>
+          <td class="num">${x.s.tests.length}</td><td class="num">${x.s.answered}</td><td class="num">${x.s.answered ? x.s.accuracy + '%' : '—'}</td>
+          <td class="num"><b>${x.s.bestTotal ?? '—'}</b></td><td class="num">${x.s.bestRW ?? '—'}</td><td class="num">${x.s.bestMath ?? '—'}</td><td class="num">${x.u.targetScore || '—'}</td>
+          <td class="small nowrap">${x.u.testDate ? U.fmtDate(new Date(x.u.testDate + 'T00:00:00').getTime()) : '—'}</td><td class="num">${x.streak}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        <p class="small muted" id="stuCount" style="margin:12px 0 0">${users.length} students</p>
+      </div>`;
+  }
+  function bindAdminStudents() {
+    const q = document.getElementById('stuSearch'); if (!q) return;
+    const st = document.getElementById('stuStatus');
+    const apply = () => { let n = 0; document.querySelectorAll('tr.clickrow').forEach((tr) => { const show = tr.dataset.search.includes(q.value.trim().toLowerCase()) && (!st.value || tr.dataset.status === st.value); tr.hidden = !show; if (show) n++; }); document.getElementById('stuCount').textContent = `${n} student${n === 1 ? '' : 's'}`; };
+    q.addEventListener('input', apply); st.addEventListener('change', apply);
+    document.getElementById('stuSort').addEventListener('change', (e) => go(`#/admin?tab=students&sort=${e.target.value}`));
+    document.querySelectorAll('tr.clickrow').forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a,button')) go(tr.dataset.href); }));
+  }
+  function studentsCsv() {
+    const { users } = gather();
+    const head = ['Name', 'Username', 'Status', 'Joined', 'Last active', 'Tests', 'Questions', 'Accuracy %', 'Best total', 'Best R&W', 'Best Math', 'Target', 'SAT date', 'Streak', 'Hard Files solved'];
+    const rows = users.map((x) => [x.u.name, x.k, statusOf(x.s.lastActive)[0], new Date(x.u.created).toISOString().slice(0, 10), new Date(x.s.lastActive).toISOString().slice(0, 10), x.s.tests.length, x.s.answered, x.s.accuracy, x.s.bestTotal ?? '', x.s.bestRW ?? '', x.s.bestMath ?? '', x.u.targetScore || '', x.u.testDate || '', x.streak, x.s.solved]);
+    const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `sat-prep-students-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ======================= Admin: one student =======================
+  function adminStudent(k) {
+    const u = Store.data.users[k];
+    if (!u) { $app.innerHTML = adminShell('student', `<div class="card empty"><h3>Student not found</h3><a class="btn btn-ghost" href="#/admin?tab=students">Back to students</a></div>`); return; }
+    const s = userSummary(u), st = streakInfo(u), stats = Engine.skillStats(u), [status, scls] = statusOf(s.lastActive);
+    const tests = u.attempts.filter((a) => a.type === 'test').slice().reverse();
+    const pts = tests.map((a) => ({ label: U.fmtDate(a.date), rw: a.section === 'full' ? a.parts[0].score : a.section === 'rw' ? a.score : null, math: a.section === 'full' ? a.parts[1].score : (a.section || 'math') === 'math' ? a.score : null }));
+    // 12-week activity calendar
+    const days = activityByDay(u), today = dayStart(Date.now()), cal = [];
+    const start = today - ((new Date(today).getDay() + 6) % 7) * DAY - 11 * 7 * DAY;
+    const cols = []; for (let c = 0; c < 12; c++) cols.push(U.fmtDate(start + c * 7 * DAY).replace(/, \d{4}$/, ''));
+    for (let r = 0; r < 7; r++) { const row = []; for (let c = 0; c < 12; c++) { const t = start + (c * 7 + r) * DAY; row.push(t > today ? 0 : days.get(dayKey(t)) || 0); } cal.push(row); }
+    const doms = QB.DOMAINS.map((d) => { const t = QB.SKILLS.filter((x) => x.domain === d.id).reduce((a, x) => ({ c: a.c + stats[x.id].correct, n: a.n + stats[x.id].total }), { c: 0, n: 0 }); return { d, ...t }; });
+    const weak = Engine.weakSkills(u, 3).slice(0, 5);
+    const time = u.attempts.reduce((a, x) => a + (x.duration || 0), 0);
+    const daysLeft = daysUntil(u.testDate);
+    $app.innerHTML = adminShell('student', `
+      <a class="back-link" href="#/admin?tab=students">${ICON.chevL} All students</a>
+      <div class="stu-head card">
+        <span class="avatar lg">${esc(u.name[0])}</span>
+        <div class="stu-id"><h1>${esc(u.name)} <span class="badge ${scls}">${status}</span>${u.sample ? ' <span class="badge">Sample</span>' : ''}</h1>
+          <p>@${esc(k)} · joined ${U.fmtDate(u.created)} · last active ${relTime(s.lastActive)}${u.testDate ? ` · SAT ${U.fmtDate(new Date(u.testDate + 'T00:00:00').getTime())}${daysLeft > 0 ? ` (in ${daysLeft} days)` : ''}` : ''}${u.targetScore ? ` · target ${u.targetScore}` : ''}</p></div>
+        <div class="row"><button class="btn btn-ghost btn-sm" data-act="admin-reset-pw" data-k="${esc(k)}">Reset password</button><button class="btn btn-danger btn-sm" data-act="admin-del-user" data-k="${esc(k)}">Delete</button></div>
+      </div>
+      <div class="kpi-grid">
+        ${kpi('trophy', 'Best total', s.bestTotal ?? '—', `R&amp;W ${s.bestRW ?? '—'} · Math ${s.bestMath ?? '—'}`)}
+        ${kpi('test', 'Tests', s.tests.length, `${s.tests.filter((a) => a.section === 'full').length} full SATs`)}
+        ${kpi('target', 'Questions', s.answered, `${s.answered ? s.accuracy : 0}% correct`)}
+        ${kpi('clock', 'Study time', fmtStudied(time), `${(u.logins || []).length} logins`)}
+        ${kpi('fire', 'Streak', st.streak, `${st.today} questions today`)}
+        ${kpi('bolt', 'Hard Files solved', s.solved, `of ${s.filesTotal}`)}
+      </div>
+      <div class="admin-grid g-2-1">
+        ${panel('Score trend', `${tests.length} tests`, tests.length ? Charts.slot((w) => Charts.line([{ name: 'Reading & Writing', cls: 'c2', values: pts.map((p) => p.rw) }, { name: 'Math', cls: 'c1', values: pts.map((p) => p.math) }], pts.map((p) => p.label), { w,  min: 200, max: 800, ticks: 3, area: false, dots: true, connect: true, label: 'Section scores over time', short: (l) => l.replace(/, \d{4}$/, '') })) + Charts.legend([['Reading & Writing', 'c2'], ['Math', 'c1']]) : '<p class="muted small">No tests yet.</p>')}
+        ${panel('Weakest skills', 'At least 3 answers', weak.length ? Charts.hbars(weak.map((w) => ({ label: skillName(w.id), value: Math.round(w.acc * 100), text: `${Math.round(w.acc * 100)}%`, cls: secOfSkill(w.id) === 'rw' ? 'c2' : 'c1', tip: `${skillName(w.id)}: ${w.correct}/${w.total} correct` })), { max: 100 }) : '<p class="muted small">Not enough answers yet.</p>')}
+      </div>
+      <div class="admin-grid g-1-1">
+        ${panel('Activity', 'Questions answered per day · last 12 weeks', Charts.heat(cal, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cols, { label: 'Daily activity', every: 2, fmt: (v) => `${v} questions` }))}
+        ${panel('Accuracy by domain', '', Charts.hbars(doms.map((x) => ({ label: x.d.name, value: x.n ? Math.round((100 * x.c) / x.n) : 0, text: x.n ? `${Math.round((100 * x.c) / x.n)}%` : '—', cls: x.d.section === 'rw' ? 'c2' : 'c1', tip: `${x.d.name}: ${x.c}/${x.n} correct` })), { max: 100 }) + Charts.legend([['Reading & Writing', 'c2'], ['Math', 'c1']]))}
+      </div>
+      ${panel('Recent attempts', `${u.attempts.length} saved`, u.attempts.length ? `<div class="table-scroll"><table class="table"><thead><tr><th>Date</th><th>Activity</th><th class="num">Result</th><th class="num">Correct</th><th class="num">Time</th></tr></thead><tbody>${u.attempts.slice(0, 15).map((a) => `<tr><td class="small nowrap">${U.fmtDate(a.date)} <span class="muted">${new Date(a.date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></td><td>${esc(a.title)}${a.section === 'full' ? ` <span class="badge">R&amp;W ${a.parts[0].score} · Math ${a.parts[1].score}</span>` : ''}</td><td class="num"><b>${a.type === 'test' ? a.score : `${pct(a.correct, a.total)}%`}</b></td><td class="num">${a.correct}/${a.total}</td><td class="num small">${U.fmtTime(a.duration || 0)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">No attempts yet.</p>')}`);
+    Charts.mount();
   }
   function adminList() {
     const list = Store.data.custom;
@@ -1182,9 +1494,13 @@
         <div class="form-error" id="acErr" role="alert" hidden></div>
         <div><button class="btn btn-primary">Save admin account</button></div>
         <p class="small muted" style="margin:0">Admin details are stored apart from student accounts, and the password is saved only as a salted hash.</p></form>
-      ${must ? '' : `<div class="card stack"><h2>All platform data</h2><p class="muted" style="margin:0">Every student account, result and custom question on this device. Use it to move everything to another computer. Restoring replaces the student accounts and questions here; your admin sign-in stays the same unless the backup has its own.</p>
+      ${must ? '' : `<div class="stack"><div class="card stack"><h2>Sample data</h2>
+        <p class="muted" style="margin:0">${window.Sample && Sample.has() ? `<b>${Object.values(Store.data.users).filter((u) => u.sample).length} sample students are loaded.</b> Remove them before real students start using the site.` : 'Fill the site with 24 realistic sample students and weeks of activity, to preview every chart and page.'}
+        You can also log in as the demo student: username <b>${window.Sample ? Sample.DEMO.username : 'demo'}</b>, password <b>${window.Sample ? Sample.DEMO.password : 'demo1234'}</b>.</p>
+        <div class="row">${window.Sample && Sample.has() ? '<button class="btn btn-danger" data-act="sample-remove">Remove sample data</button>' : '<button class="btn btn-accent" data-act="sample-load">Load sample data</button>'}</div></div>
+      <div class="card stack"><h2>All platform data</h2><p class="muted" style="margin:0">Every student account, result and custom question on this device. Use it to move everything to another computer. Restoring replaces the student accounts and questions here; your admin sign-in stays the same unless the backup has its own.</p>
         <div class="row"><button class="btn btn-ghost" data-act="export">Download full backup</button><label class="btn btn-ghost">Restore full backup<input type="file" accept=".json" id="importFile" hidden></label></div>
-        <div><button class="btn btn-danger" data-act="reset-all">Erase all students and questions</button></div></div>`}</div>`;
+        <div><button class="btn btn-danger" data-act="reset-all">Erase all students and questions</button></div></div></div>`}</div>`;
   }
   function bindAdminSettings() {
     bindImport((t) => Store.importJson(t));
@@ -1295,10 +1611,13 @@
       const err = Store.adminResetStudentPassword(el.dataset.k, pw);
       if (err) alert(err); else { toast('Password reset'); render(); }
     },
-    'admin-del-user': (el) => { const u = Store.data.users[el.dataset.k]; if (u && confirm(`Delete ${u.name}'s account and all their results? This cannot be undone.`)) { Store.deleteUser(el.dataset.k); toast('Student deleted'); render(); } },
+    'admin-del-user': (el) => { const u = Store.data.users[el.dataset.k]; if (u && confirm(`Delete ${u.name}'s account and all their results? This cannot be undone.`)) { Store.deleteUser(el.dataset.k); toast('Student deleted'); go('#/admin?tab=students'); } },
     'admin-del': (el) => { if (!confirm('Delete this question?')) return; Store.data.custom = Store.data.custom.filter((c) => c.id !== el.dataset.id); Store.save(); render(); },
     'reset-all': () => { if (confirm('Erase ALL student accounts, results and custom questions on this device? This cannot be undone.')) { Store.resetAll(); toast('All student data erased'); render(); } },
     rerender: () => render(),
+    'students-csv': () => studentsCsv(),
+    'sample-load': () => { if (window.Sample) { Sample.load(); toast('Sample data loaded'); render(); } },
+    'sample-remove': () => { if (confirm('Remove all sample students and their results? Real student accounts are not touched.')) { Sample.remove(); toast('Sample data removed'); render(); } },
   };
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return;

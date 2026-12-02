@@ -17,6 +17,9 @@ A website for Digital SAT practice that covers both sections: Reading & Writing 
 - **Student Profile**: history, accuracy per skill (grouped by section; tap a section to open it), password change, backup and restore of the student's own progress.
 - **Admin Panel**: the teacher logs in on the same form as students and lands in the Admin Panel (also at `#/admin`). It isn't in the student menu: a separate admin account and session. Add and edit questions, see every student's progress, reset student passwords, and make full backups. The admin account is the site owner's (username `shukrullo`). Its password is kept only as a salted hash in `js/store.js`. Change it any time in Admin → Account & data.
 
+- **Admin analytics**: Overview (students, active students, questions, tests, accuracy, study time, average best score, with change against the previous period; daily active students, peak hours, questions per day, most used test types, top students, students who need attention, recent activity), Activity (weekday × hour heatmap, peak hours, busiest weekday, session length, sign-ups and weekly active students), Tests & content (score distributions, average section score by week, Module 2 route split, accuracy by domain and difficulty, hardest and most practiced skills, most used Hard Files, time per question) and Students (search, status filter, sort, CSV export, and a page per student with score trend, activity calendar, weakest skills and attempts). Every chart has a 7 / 30 / 90 day or all-time range and hover tooltips.
+- **Sample data**: 24 sample students plus a demo account (username `demo`, password `demo1234`) with weeks of realistic activity. It loads by itself only when the site is opened locally (file:// or localhost) with no students; on a live site load or remove it in Admin → Account & data. Remove it before real students join.
+
 ## Run it
 No build step and no server needed. Open `index.html` in a browser.
 
