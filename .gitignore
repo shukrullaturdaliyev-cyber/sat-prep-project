@@ -1,3 +1,8 @@
 .DS_Store
 *.log
 node_modules/
+
+# C++ server: build output and the live data folder (accounts, password hashes, results)
+server/sat-server
+server/unit-tests
+server/data/
