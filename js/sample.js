@@ -1,6 +1,7 @@
 /* Sample data: realistic students with weeks of tests, drills, Hard Files and logins, so every page and chart has something to show.
    Sample students are marked `sample: true` and can be removed in one click (Admin → Account & data).
-   It loads by itself only on a local preview (file:// or localhost) with no students yet; a live site never fills itself. */
+   It loads by itself only on a local preview (file:// or localhost) with no students yet; a live site never fills itself.
+   With the C++ server it is loaded only from Admin → Account & data, and goes to the server's data folder. */
 (function () {
   'use strict';
   const DAY = 864e5;
@@ -128,7 +129,7 @@
     DEMO,
     has() { return Object.values(Store.data.users).some((u) => u.sample); },
     load() {
-      const now = Date.now(), d = Store.data;
+      const now = Date.now(), d = Store.data, before = new Set(Object.keys(d.users));
       U.withSeed(20261203, () => {
         NAMES.forEach((name, i) => {
           const base = name.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
@@ -149,18 +150,28 @@
       // Passwords hashed outside the seeded block (salts must stay random).
       const pw = U.makePassword(SAMPLE_PASSWORD);
       for (const u of Object.values(d.users)) if (u.sample && !u.pass) u.pass = u.username === DEMO.username ? U.makePassword(DEMO.password) : pw;
+      // With the C++ server, upload the new sample students to it (the admin is signed in).
+      if (Store.server) return Store.adminPutUsers(Object.entries(d.users).filter(([k, u]) => u.sample && !before.has(k)));
       localStorage.removeItem('satprep.sampleRemoved');
       Store.save();
+      return Promise.resolve(0);
     },
-    remove() {
+    async remove() {
       const d = Store.data;
-      for (const [k, u] of Object.entries(d.users)) if (u.sample) delete d.users[k];
+      for (const [k, u] of Object.entries(d.users)) {
+        if (!u.sample) continue;
+        if (Store.server) await Store.adminDeleteUser(k); else delete d.users[k];
+      }
+      if (Store.server) return;
       if (d.current && !d.users[d.current]) d.current = null;
       localStorage.setItem('satprep.sampleRemoved', '1');
       Store.save();
     },
+    // Called by app.js at start-up, only in browser-only mode: a local preview with no students fills itself.
+    autoLoad() {
+      const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      if (local && !Object.keys(Store.data.users).length && !localStorage.getItem('satprep.sampleRemoved')) Sample.load();
+    },
   };
   window.Sample = Sample;
-  const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  if (local && !Object.keys(Store.data.users).length && !localStorage.getItem('satprep.sampleRemoved')) Sample.load();
 })();

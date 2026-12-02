@@ -154,6 +154,13 @@
   // ======================= Router =======================
   let ticker = null;
   function render() {
+    try { renderPage(); } catch (err) {
+      console.error(err);
+      $app.innerHTML = `<div class="auth"><div class="auth-card"><div class="card auth-box stack"><h2 style="margin:0">Something went wrong</h2>
+        <p class="muted" style="margin:0">This page could not be shown (${esc(err.message)}).</p><a class="btn btn-accent" href="#/">Go to Home</a></div></div></div>`;
+    }
+  }
+  function renderPage() {
     clearInterval(ticker); ticker = null;
     closeModal();
     const { parts, params } = route();
@@ -252,18 +259,18 @@
         ${up ? '' : `<p class="small muted" style="margin:0;text-align:center">Forgot your password? Ask your teacher to reset it.</p>`}
       </form>`);
     document.getElementById(up ? 'fullname' : 'uname').focus();
-    document.getElementById('authForm').addEventListener('submit', (e) => {
+    const form = document.getElementById('authForm');
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const val = (id) => document.getElementById(id).value;
-      if (!up && Store.adminSignIn(val('uname'), val('pw'))) return go('#/admin'); // teachers use the same form
-      let r;
-      if (up) {
-        if (val('pw') !== val('pw2')) return formError('authErr', 'The two passwords don’t match.');
-        r = Store.signUp({ name: val('fullname'), username: val('uname'), password: val('pw') });
-      } else r = Store.signIn(val('uname'), val('pw'));
+      // Teachers use the same form. (With the C++ server, the server checks the admin account itself.)
+      if (!up && !Store.server && Store.adminSignIn(val('uname'), val('pw')) === true) return go('#/admin');
+      if (up && val('pw') !== val('pw2')) return formError('authErr', 'The two passwords don’t match.');
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+      const r = up ? await Store.signUp({ name: val('fullname'), username: val('uname'), password: val('pw') }) : await Store.signIn(val('uname'), val('pw'));
+      btn.disabled = false;
       if (r.error) return formError('authErr', r.error);
-      if (r.claimed) toast('Password set. Use it next time you log in.');
-      go('#/');
+      go(r.admin ? '#/admin' : '#/');
     });
   }
   function renderAdminLogin() {
@@ -275,9 +282,10 @@
         <button class="btn btn-primary" type="submit">Log in</button>
       </form>`);
     document.getElementById('aname').focus();
-    document.getElementById('adminForm').addEventListener('submit', (e) => {
+    document.getElementById('adminForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!Store.adminSignIn(document.getElementById('aname').value, document.getElementById('apw').value)) return formError('adminErr', 'Wrong admin username or password.');
+      const ok = await Store.adminSignIn(document.getElementById('aname').value, document.getElementById('apw').value);
+      if (ok !== true) return formError('adminErr', typeof ok === 'string' ? ok : 'Wrong admin username or password.');
       render();
     });
   }
@@ -304,7 +312,8 @@
   // ======================= Leaderboard =======================
   function renderLeaderboard(by) {
     const me = Store.data.current;
-    const rows = Object.entries(Store.data.users).map(([k, x]) => ({ k, name: x.name, ...userSummary(x), streak: streakInfo(x).streak }));
+    const rows = Store.server ? boardRows() : Object.entries(Store.data.users).map(([k, x]) => { const s = userSummary(x); return { k, name: x.name, ...s, nTests: s.tests.length, streak: streakInfo(x).streak }; });
+    if (Store.server) Store.refresh(15000).then((fresh) => { if (fresh && route().parts[0] === 'leaderboard') render(); });
     const sorters = {
       score: (a, b) => (b.bestTotal ?? -1) - (a.bestTotal ?? -1) || ((b.bestRW ?? 0) + (b.bestMath ?? 0)) - ((a.bestRW ?? 0) + (a.bestMath ?? 0)) || b.accuracy - a.accuracy,
       questions: (a, b) => b.answered - a.answered,
@@ -319,9 +328,22 @@
       <div class="tabs">${[['score', 'Best total'], ['questions', 'Questions answered'], ['streak', 'Streak'], ['files', 'Hard Files solved']].map(([k, l]) => `<a class="tab ${by === k ? 'active' : ''}" style="text-decoration:none" href="#/leaderboard?by=${k}">${l}</a>`).join('')}</div>
       <div class="card"><table class="table"><thead><tr><th style="width:56px">Rank</th><th>Student</th><th class="num">Total</th><th class="num">R&amp;W</th><th class="num">Math</th><th class="num">Tests</th><th class="num">Questions</th><th class="num">Accuracy</th><th class="num">Hard Files</th><th class="num">Streak</th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr ${r.k === me ? 'class="me"' : ''}><td style="font-size:1.2rem">${medal(i)}</td><td><b>${esc(r.name)}</b>${r.k === me ? ' <span class="badge">You</span>' : ''}</td>
-          <td class="num"><b>${r.bestTotal ?? '—'}</b></td><td class="num">${r.bestRW ?? '—'}</td><td class="num">${r.bestMath ?? '—'}</td><td class="num">${r.tests.length}</td><td class="num">${r.answered}</td><td class="num">${r.answered ? r.accuracy + '%' : '—'}</td><td class="num">${r.solved}</td><td class="num">${r.streak ? r.streak + ' 🔥' : '0'}</td></tr>`).join('')}
+          <td class="num"><b>${r.bestTotal ?? '—'}</b></td><td class="num">${r.bestRW ?? '—'}</td><td class="num">${r.bestMath ?? '—'}</td><td class="num">${r.nTests}</td><td class="num">${r.answered}</td><td class="num">${r.answered ? r.accuracy + '%' : '—'}</td><td class="num">${r.solved}</td><td class="num">${r.streak ? r.streak + ' 🔥' : '0'}</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="small muted" style="margin-top:12px">Students on this device.</p>`);
+      <p class="small muted" style="margin-top:12px">${Store.server ? 'Every student on this site.' : 'Students on this device.'}</p>`);
+  }
+
+  // Server mode: other students' numbers come from the server (ranked there); your own row is worked out live.
+  function boardRows() {
+    const me = Store.data.current, yesterday = dayStart(Date.now()) - DAY, num = (v) => (v < 0 ? null : v);
+    const rows = Store.board.filter((b) => b.username !== me).map((b) => ({
+      k: b.username, name: b.name, bestTotal: num(b.bestTotal), bestRW: num(b.bestRW), bestMath: num(b.bestMath), nTests: b.tests,
+      answered: b.answered, accuracy: b.accuracy, solved: b.solved,
+      streak: b.lastActive >= yesterday ? b.streak : 0, // a streak ends once a whole day is missed
+    }));
+    const u = Store.user();
+    if (u) { const s = userSummary(u); rows.push({ k: me, name: u.name, ...s, nTests: s.tests.length, streak: streakInfo(u).streak }); }
+    return rows;
   }
 
   // ======================= Dashboard =======================
@@ -1058,9 +1080,9 @@
           <div class="row"><button class="btn btn-ghost" data-act="export-mine">Download backup</button><label class="btn btn-ghost">Restore backup<input type="file" accept=".json" id="importFile" hidden></label></div>
           <div><button class="btn btn-danger" data-act="delete-me">Delete my account</button></div></div></div>`);
     bindImport((t) => Store.importMine(t));
-    document.getElementById('pwForm').addEventListener('submit', (e) => {
+    document.getElementById('pwForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const err = Store.changePassword(document.getElementById('pwCur').value, document.getElementById('pwNew').value);
+      const err = await Store.changePassword(document.getElementById('pwCur').value, document.getElementById('pwNew').value);
       if (err) return formError('pwErr', err);
       formError('pwErr', ''); e.target.reset(); toast('Password updated');
     });
@@ -1069,17 +1091,22 @@
     const f = document.getElementById('importFile'); if (!f) return;
     f.addEventListener('change', async () => {
       const file = f.files[0]; if (!file) return;
-      try { restore(await file.text()); toast('Backup restored'); render(); } catch (e) { alert('Could not restore: ' + e.message); }
+      try { const msg = await restore(await file.text()); toast(msg || 'Backup restored'); render(); } catch (e) { alert('Could not restore: ' + e.message); }
+      f.value = '';
     });
   }
 
   // ======================= Admin =======================
   function renderAdmin(tab, editId, params = new URLSearchParams()) {
     if (Store.adminMustChange) tab = 'settings'; // the default password must be replaced before anything else
+    // Server mode: pick up students' latest results (not on form tabs, where a redraw would lose typing).
+    if (Store.server && ['overview', 'students', 'activity', 'content', 'student'].includes(tab)) {
+      Store.refresh(15000).then((fresh) => { if (fresh && route().parts[0] === 'admin' && Store.isAdmin()) render(); });
+    }
     const range = params.get('r') || '30';
     const heads = {
       overview: ['Overview', 'How the platform is doing at a glance.'],
-      students: ['Students', 'Every student account on this device, with their progress.'],
+      students: ['Students', `Every student account ${Store.server ? 'on this site' : 'on this device'}, with their progress.`],
       activity: ['Activity', 'When students study, and how often.'],
       content: ['Tests & content', 'Which tests and topics are used, scores and the hardest skills.'],
       questions: ['Manage questions', 'Your questions appear in Topic Drills, Practice Tests and (if hard) in Hard Files.'],
@@ -1368,7 +1395,9 @@
     const { users } = gather();
     const head = ['Name', 'Username', 'Status', 'Joined', 'Last active', 'Tests', 'Questions', 'Accuracy %', 'Best total', 'Best R&W', 'Best Math', 'Target', 'SAT date', 'Streak', 'Hard Files solved'];
     const rows = users.map((x) => [x.u.name, x.k, statusOf(x.s.lastActive)[0], new Date(x.u.created).toISOString().slice(0, 10), new Date(x.s.lastActive).toISOString().slice(0, 10), x.s.tests.length, x.s.answered, x.s.accuracy, x.s.bestTotal ?? '', x.s.bestRW ?? '', x.s.bestMath ?? '', x.u.targetScore || '', x.u.testDate || '', x.streak, x.s.solved]);
-    const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    // A cell starting with = + - @ would run as a formula in Excel or Google Sheets: a leading ' keeps it as text.
+    const cell = (v) => { let t = String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
+    const csv = [head, ...rows].map((r) => r.map(cell).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `sat-prep-students-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -1498,18 +1527,18 @@
         <p class="muted" style="margin:0">${window.Sample && Sample.has() ? `<b>${Object.values(Store.data.users).filter((u) => u.sample).length} sample students are loaded.</b> Remove them before real students start using the site.` : 'Fill the site with 24 realistic sample students and weeks of activity, to preview every chart and page.'}
         You can also log in as the demo student: username <b>${window.Sample ? Sample.DEMO.username : 'demo'}</b>, password <b>${window.Sample ? Sample.DEMO.password : 'demo1234'}</b>.</p>
         <div class="row">${window.Sample && Sample.has() ? '<button class="btn btn-danger" data-act="sample-remove">Remove sample data</button>' : '<button class="btn btn-accent" data-act="sample-load">Load sample data</button>'}</div></div>
-      <div class="card stack"><h2>All platform data</h2><p class="muted" style="margin:0">Every student account, result and custom question on this device. Use it to move everything to another computer. Restoring replaces the student accounts and questions here; your admin sign-in stays the same unless the backup has its own.</p>
+      <div class="card stack"><h2>All platform data</h2><p class="muted" style="margin:0">Every student account, result and custom question ${Store.server ? 'on the server' : 'on this device'}. Use it to move everything to another computer. Restoring replaces the student accounts and questions here; your admin sign-in stays the same unless the backup has its own.</p>
         <div class="row"><button class="btn btn-ghost" data-act="export">Download full backup</button><label class="btn btn-ghost">Restore full backup<input type="file" accept=".json" id="importFile" hidden></label></div>
         <div><button class="btn btn-danger" data-act="reset-all">Erase all students and questions</button></div></div></div>`}</div>`;
   }
   function bindAdminSettings() {
     bindImport((t) => Store.importJson(t));
-    document.getElementById('adminAcct').addEventListener('submit', (e) => {
+    document.getElementById('adminAcct').addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = (id) => document.getElementById(id).value;
       if (v('acNew') !== v('acNew2')) return formError('acErr', 'The two new passwords don’t match.');
       const wasMust = Store.adminMustChange;
-      const err = Store.adminUpdate({ current: v('acCur'), username: v('acUser'), password: v('acNew') });
+      const err = await Store.adminUpdate({ current: v('acCur'), username: v('acUser'), password: v('acNew') });
       if (err) return formError('acErr', err);
       toast('Admin account saved');
       go(wasMust ? '#/admin?tab=questions' : '#/admin?tab=settings');
@@ -1523,8 +1552,8 @@
 
   // ======================= Global click actions =======================
   const ACT = {
-    logout: () => { if (ip() && !confirm('Sign out? Your test in progress is saved and will be waiting when you sign back in.')) return; if (ip()) pauseExam(); Store.logout(); go('#/signin'); },
-    'admin-logout': () => { Store.adminSignOut(); go('#/admin'); },
+    logout: async () => { if (ip() && !confirm('Sign out? Your test in progress is saved and will be waiting when you sign back in.')) return; if (ip()) pauseExam(); await Store.logout(); go('#/signin'); },
+    'admin-logout': async () => { await Store.adminSignOut(); go('#/admin'); },
     'close-modal': closeModal,
     'close-modal-back': (el, e) => { if (e.target === el) closeModal(); },
     reference: referenceSheet,
@@ -1601,29 +1630,33 @@
       startPractice({ kind: 'drill', title: 'Smart drill: weakest topics', questions: U.shuffle(buildDrill(weak, 'mixed', 10)), backHref: '#/drills' });
     },
     'delete-attempt': (el) => { if (confirm('Delete this attempt?')) { Store.deleteAttempt(el.dataset.id); go('#/results'); } },
-    export: () => { if (Store.isAdmin()) download(Store.exportJson(), `sat-prep-full-backup-${new Date().toISOString().slice(0, 10)}.json`); },
+    export: async () => download(await Store.exportJson(), `sat-prep-full-backup-${new Date().toISOString().slice(0, 10)}.json`),
     'export-mine': () => download(Store.exportMine(), `sat-prep-${Store.data.current}-${new Date().toISOString().slice(0, 10)}.json`),
-    'delete-me': () => { if (confirm('Delete your account and all your results on this device? This cannot be undone.')) { Store.deleteUser(Store.data.current); go('#/signin'); } },
-    'admin-reset-pw': (el) => {
+    'delete-me': async () => { if (confirm(`Delete your account and all your results${Store.server ? '' : ' on this device'}? This cannot be undone.`)) { await Store.deleteUser(Store.data.current); go('#/signin'); } },
+    'admin-reset-pw': async (el) => {
       const u = Store.data.users[el.dataset.k]; if (!u) return;
       const pw = prompt(`New password for ${u.name} (@${el.dataset.k}), at least ${Store.MIN_PASSWORD} characters. Tell the student this password.`);
       if (pw === null) return;
-      const err = Store.adminResetStudentPassword(el.dataset.k, pw);
+      const err = await Store.adminResetStudentPassword(el.dataset.k, pw);
       if (err) alert(err); else { toast('Password reset'); render(); }
     },
-    'admin-del-user': (el) => { const u = Store.data.users[el.dataset.k]; if (u && confirm(`Delete ${u.name}'s account and all their results? This cannot be undone.`)) { Store.deleteUser(el.dataset.k); toast('Student deleted'); go('#/admin?tab=students'); } },
+    'admin-del-user': async (el) => { const u = Store.data.users[el.dataset.k]; if (u && confirm(`Delete ${u.name}'s account and all their results? This cannot be undone.`)) { await Store.adminDeleteUser(el.dataset.k); toast('Student deleted'); go('#/admin?tab=students'); } },
     'admin-del': (el) => { if (!confirm('Delete this question?')) return; Store.data.custom = Store.data.custom.filter((c) => c.id !== el.dataset.id); Store.save(); render(); },
-    'reset-all': () => { if (confirm('Erase ALL student accounts, results and custom questions on this device? This cannot be undone.')) { Store.resetAll(); toast('All student data erased'); render(); } },
+    'reset-all': async () => { if (confirm(`Erase ALL student accounts, results and custom questions${Store.server ? ' on the server' : ' on this device'}? This cannot be undone.`)) { await Store.resetAll(); toast('All student data erased'); render(); } },
     rerender: () => render(),
     'students-csv': () => studentsCsv(),
-    'sample-load': () => { if (window.Sample) { Sample.load(); toast('Sample data loaded'); render(); } },
-    'sample-remove': () => { if (confirm('Remove all sample students and their results? Real student accounts are not touched.')) { Sample.remove(); toast('Sample data removed'); render(); } },
+    'sample-load': async () => { if (window.Sample) { toast('Loading sample data…'); await Sample.load(); toast('Sample data loaded'); render(); } },
+    'sample-remove': async () => { if (confirm('Remove all sample students and their results? Real student accounts are not touched.')) { await Sample.remove(); toast('Sample data removed'); render(); } },
   };
+  // Admin Panel buttons do nothing unless the admin is signed in (in server mode the server checks again).
+  const ADMIN_ACTS = new Set(['admin-reset-pw', 'admin-del-user', 'admin-del', 'reset-all', 'export', 'students-csv', 'sample-load', 'sample-remove']);
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return;
     const fn = ACT[el.dataset.act]; if (!fn) return;
     if (el.tagName === 'BUTTON' || el.tagName === 'A') e.preventDefault();
-    fn(el, e);
+    if (ADMIN_ACTS.has(el.dataset.act) && !Store.isAdmin()) return;
+    const result = fn(el, e);
+    if (result && typeof result.catch === 'function') result.catch((err) => alert(err.message));
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if ($modal.innerHTML) closeModal(); else if (ui.navOpen) { ui.navOpen = false; renderExam(); } return; }
@@ -1645,8 +1678,9 @@
   });
 
   // Leaving the exam route (e.g. via browser back) pauses the timer.
-  let lastPage = route().parts[0];
+  let lastPage = route().parts[0], ready = false;
   window.addEventListener('hashchange', () => {
+    if (!ready) return;
     const now = route().parts[0];
     if (lastPage === 'test' && now !== 'test') pauseExam();
     if (now === 'test' && lastPage !== 'test') ui.navOpen = false;
@@ -1654,5 +1688,12 @@
     render();
   });
   window.SATApp = { get practice() { return practice; } }; // handy for debugging in the console
-  render();
+  // Leaderboard numbers the C++ server stores with each save (see "Server mode" in store.js).
+  Store.summarize = (u) => { const s = userSummary(u); return { ...s, tests: s.tests.length, streak: streakInfo(u).streak }; };
+  Store.onSaveError = (msg) => toast(`Not saved: ${msg}`);
+  Store.init().then(() => {
+    if (!Store.server && window.Sample) Sample.autoLoad();
+    ready = true;
+    render();
+  });
 })();

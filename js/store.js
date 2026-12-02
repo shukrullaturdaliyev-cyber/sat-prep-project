@@ -30,69 +30,204 @@
   let data = load();
   const pwError = (pw) => (!pw || pw.length < MIN_PASSWORD ? `Password must be at least ${MIN_PASSWORD} characters.` : null);
   const publicUser = (u) => { const { pass, ...rest } = u; return rest; };
+  const touchLogin = (u) => { (u.logins = u.logins || []).push(Date.now()); if (u.logins.length > 300) u.logins.splice(0, u.logins.length - 300); };
+
+  // ================= Server mode =================
+  // When the site is opened from the C++ server (the server/ folder), accounts and progress are kept in the
+  // server's data folder instead of this browser, so every device sees the same students and the server
+  // checks every password and admin action. Without the server (index.html opened directly, or a static
+  // host) everything works from localStorage exactly as before.
+  let server = false, adminSession = false, board = [], fetchedAt = 0;
+  const lastSent = { mine: '', custom: '' };
+  async function api(method, path, { form, body, query } = {}) {
+    const url = query ? `${path}?${new URLSearchParams(query)}` : path;
+    const opt = { method, credentials: 'same-origin', headers: {} };
+    if (form) opt.body = new URLSearchParams(form);
+    else if (body !== undefined) { opt.body = body; opt.headers['Content-Type'] = 'application/json'; }
+    const r = await fetch(url, opt);
+    let out = {};
+    try { out = await r.json(); } catch (e) { /* empty or not JSON */ }
+    if (!r.ok) { const err = new Error(out.error || `Server error ${r.status}`); err.status = r.status; throw err; }
+    return out;
+  }
+  // Loads what the server says this browser may see. keepMine keeps the local copy of the signed-in
+  // student, which can be newer than the server's while a save is on its way.
+  function applyState(st, keepMine) {
+    const users = st.users || {};
+    for (const [k, u] of Object.entries(users)) { u.username = k; u.attempts = u.attempts || []; u.hardFiles = u.hardFiles || {}; }
+    const mine = keepMine && data.current && data.users[data.current];
+    if (mine && st.student === data.current) users[data.current] = mine;
+    data = { version: 2, users, current: st.student || null, custom: st.custom || [], admin: { username: st.admin || '', mustChange: false } };
+    adminSession = !!st.admin; board = st.board || []; fetchedAt = Date.now();
+    lastSent.custom = JSON.stringify(data.custom);
+    if (data.current && !(mine && st.student === data.current)) lastSent.mine = JSON.stringify(publicUser(data.users[data.current]));
+  }
+  const reloadState = async (keepMine) => applyState(await api('GET', '/api/state'), keepMine);
+  // Leaderboard numbers sent with each save (the server ranks students by them).
+  function summaryQuery(u) {
+    const s = Store.summarize ? Store.summarize(u) : {}, n = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : d);
+    return { bestTotal: n(s.bestTotal, -1), bestRW: n(s.bestRW, -1), bestMath: n(s.bestMath, -1), tests: n(s.tests, 0), answered: n(s.answered, 0),
+      accuracy: n(s.accuracy, 0), solved: n(s.solved, 0), streak: n(s.streak, 0), lastActive: n(s.lastActive, 0) };
+  }
+  // Saving: one request at a time; changes made meanwhile go out in the next one. Unchanged data isn't re-sent.
+  let pushing = null, pushAgain = false;
+  async function pushOnce() {
+    try {
+      const u = Store.user();
+      if (u) {
+        const mine = JSON.stringify(publicUser(u));
+        if (mine !== lastSent.mine) { await api('PUT', '/api/me', { body: mine, query: summaryQuery(u) }); lastSent.mine = mine; }
+      }
+      if (adminSession) {
+        const custom = JSON.stringify(data.custom);
+        if (custom !== lastSent.custom) { await api('PUT', '/api/custom', { body: custom }); lastSent.custom = custom; }
+      }
+    } catch (e) { if (Store.onSaveError) Store.onSaveError(e.message); else console.error(e); }
+  }
+  async function drain() { await null; while (pushAgain) { pushAgain = false; await pushOnce(); } }
+  function queuePush() {
+    pushAgain = true;
+    if (!pushing) pushing = drain().finally(() => { pushing = null; if (pushAgain) queuePush(); });
+    return pushing;
+  }
+  // Admin: add or replace students that already have a password hash (backup restore, sample data).
+  async function putUsers(entries) {
+    let skipped = 0;
+    for (const [k, u] of entries) {
+      if (!u.pass || !u.pass.salt || !u.pass.hash) { skipped++; continue; }
+      await api('PUT', '/api/admin/student', { query: { u: k, name: u.name || k, salt: u.pass.salt, hash: u.pass.hash, created: Math.round(u.created || Date.now()), ...summaryQuery(u) }, body: JSON.stringify(publicUser(u)) });
+    }
+    return skipped;
+  }
 
   const Store = {
     get data() { return data; },
     MIN_PASSWORD,
+    /** True when the C++ server runs this site (see "Server mode" above). */
+    get server() { return server; },
+    /** Leaderboard rows from the server, already ranked by best total score. */
+    get board() { return board; },
+    summarize: null, // set by app.js: (user) => leaderboard numbers
+    onSaveError: null, // set by app.js: shows a message when the server refuses a save
+    /** Call once before the first render: switches to server mode when the C++ server answers. */
+    async init() {
+      if (location.protocol === 'file:') return;
+      let st;
+      try { const r = await fetch('/api/state', { credentials: 'same-origin' }); if (!r.ok) return; st = await r.json(); } catch (e) { return; }
+      if (!st || st.server !== true) return; // a static host: stay in browser-only mode
+      server = true; applyState(st, false);
+    },
+    /** Server mode: fetch fresh leaderboard (and, for the admin, every student) if older than maxAgeMs. */
+    async refresh(maxAgeMs = 0) {
+      if (!server || pushing || Date.now() - fetchedAt < maxAgeMs) return false;
+      fetchedAt = Date.now();
+      try { await reloadState(true); return true; } catch (e) { return false; }
+    },
+    /** Resolves when every pending save has reached the server. */
+    flush() { return pushing || Promise.resolve(); },
     save() {
+      if (server) { queuePush(); return; }
       try { localStorage.setItem(KEY, JSON.stringify(data)); }
       catch (e) { alert('Could not save progress: browser storage is full. Delete old attempts from your profile.'); }
     },
     user() { return data.current ? data.users[data.current] || null : null; },
 
     // ---------- Student accounts ----------
+    // In server mode these return promises; app.js awaits them either way.
     /** Returns { error } or { user }. */
-    signUp({ name, username, password }) {
+    async signUp({ name, username, password }) {
       const key = (username || '').trim().toLowerCase();
       name = (name || '').trim();
       if (!name) return { error: 'Enter your name.' };
       if (!USERNAME_RE.test(key)) return { error: 'Username must be 3–20 characters: letters, numbers, dot, dash or underscore.' };
-      if (data.users[key] || key === data.admin.username) return { error: 'That username is already taken. Log in instead, or pick another.' };
       const e = pwError(password); if (e) return { error: e };
+      if (server) {
+        try { await api('POST', '/api/signup', { form: { name, username: key, password } }); await reloadState(false); } catch (err) { return { error: err.message }; }
+        const u = this.user(); touchLogin(u); this.save(); return { user: u };
+      }
+      if (data.users[key] || key === data.admin.username) return { error: 'That username is already taken. Log in instead, or pick another.' };
       data.users[key] = { name, username: key, created: Date.now(), attempts: [], hardFiles: {}, inProgress: null, pass: U.makePassword(password) };
       data.users[key].logins = [Date.now()];
       data.current = key; this.save();
       return { user: data.users[key] };
     },
-    /** Returns { error } or { user, claimed } (claimed = an old password-less profile got its first password). */
-    signIn(username, password) {
+    /** Returns { error } or { user } (or { admin: true } in server mode when the admin logged in). */
+    async signIn(username, password) {
       const key = (username || '').trim().toLowerCase(), u = data.users[key];
-      if (!u) return { error: 'Wrong username or password.' };
-      let claimed = false;
-      if (!u.pass) { // profile created before accounts existed: the first sign-in sets its password
-        const e = pwError(password); if (e) return { error: `This profile was created before passwords. Choose a password to protect it. ${e}` };
-        u.pass = U.makePassword(password); claimed = true;
-      } else if (!U.checkPassword(password, u.pass)) return { error: 'Wrong username or password.' };
+      if (server) {
+        let r;
+        try { r = await api('POST', '/api/login', { form: { username: key, password } }); await reloadState(false); } catch (err) { return { error: err.message }; }
+        if (r.role === 'admin') return { admin: true };
+        const me = this.user(); touchLogin(me); this.save(); return { user: me };
+      }
+      // Profiles from before passwords existed can't be claimed by whoever logs in first: the teacher sets their password.
+      if (!u || !u.pass || !U.checkPassword(password, u.pass)) return { error: u && !u.pass ? 'This profile has no password yet. Ask your teacher to set one in the Admin Panel.' : 'Wrong username or password.' };
       u.username = key; data.current = key;
-      (u.logins = u.logins || []).push(Date.now()); if (u.logins.length > 300) u.logins.splice(0, u.logins.length - 300);
+      touchLogin(u);
       this.save();
-      return { user: u, claimed };
+      return { user: u };
     },
-    changePassword(current, next) {
+    /** Returns an error message, or null when the password was changed. */
+    async changePassword(current, next) {
       const u = this.user(); if (!u) return 'Not signed in.';
-      if (!U.checkPassword(current, u.pass)) return 'Your current password is wrong.';
       const e = pwError(next); if (e) return e;
+      if (server) {
+        try { await api('POST', '/api/me/password', { form: { current, next } }); return null; } catch (err) { return err.message; }
+      }
+      if (!U.checkPassword(current, u.pass)) return 'Your current password is wrong.';
       u.pass = U.makePassword(next); this.save(); return null;
     },
-    logout() { data.current = null; this.save(); },
-    deleteUser(key) { delete data.users[key]; if (data.current === key) data.current = null; this.save(); },
+    async logout() {
+      if (server) {
+        await this.flush();
+        try { await api('POST', '/api/logout', { form: { which: 'student' } }); } catch (e) { /* signed out anyway */ }
+        if (!adminSession) data.users = {};
+        data.current = null; lastSent.mine = ''; return;
+      }
+      data.current = null; this.save();
+    },
+    /** The signed-in student deletes their own account. */
+    async deleteUser(key) {
+      if (server) { await api('DELETE', '/api/me'); lastSent.mine = ''; }
+      delete data.users[key]; if (data.current === key) data.current = null;
+      if (!server) this.save();
+    },
 
     // ---------- Admin account (kept apart from students; its own session) ----------
     get adminName() { return data.admin.username; },
     get adminMustChange() { return !!data.admin.mustChange; },
-    isAdmin() { return sessionStorage.getItem(ADMIN_SESSION) === data.admin.hash; },
+    isAdmin() { return server ? adminSession : sessionStorage.getItem(ADMIN_SESSION) === data.admin.hash; },
+    /** Browser-only mode: true or false. Server mode: a promise of true, false (wrong details) or an error message. */
     adminSignIn(username, password) {
+      if (server) {
+        return api('POST', '/api/login', { form: { username, password, role: 'admin' } })
+          .then(() => reloadState(true)).then(() => true)
+          .catch((err) => (err.status === 401 ? false : err.message));
+      }
       const a = data.admin;
       if ((username || '').trim().toLowerCase() !== a.username || !U.checkPassword(password, a)) return false;
       sessionStorage.setItem(ADMIN_SESSION, a.hash); return true;
     },
-    adminSignOut() { sessionStorage.removeItem(ADMIN_SESSION); },
+    async adminSignOut() {
+      if (server) {
+        try { await api('POST', '/api/logout', { form: { which: 'admin' } }); } catch (e) { /* signed out anyway */ }
+        adminSession = false; data.admin.username = '';
+        const mine = this.user(); data.users = mine ? { [data.current]: mine } : {};
+        return;
+      }
+      sessionStorage.removeItem(ADMIN_SESSION);
+    },
     /** Change admin username and/or password. Returns an error string or null. */
-    adminUpdate({ current, username, password }) {
+    async adminUpdate({ current, username, password }) {
+      if (server) {
+        if (password) { const e = pwError(password); if (e) return e; }
+        try { const r = await api('POST', '/api/admin/account', { form: { current, username: username || '', password: password || '' } }); data.admin.username = r.admin; return null; } catch (err) { return err.message; }
+      }
       const a = data.admin;
       if (!U.checkPassword(current, a)) return 'Your current password is wrong.';
       const name = (username || a.username).trim().toLowerCase();
       if (!USERNAME_RE.test(name)) return 'Username must be 3–20 characters: letters, numbers, dot, dash or underscore.';
+      if (name !== a.username && data.users[name]) return 'A student already uses that username.';
       let next = a;
       if (password) {
         const e = pwError(password); if (e) return e;
@@ -103,10 +238,27 @@
       sessionStorage.setItem(ADMIN_SESSION, data.admin.hash);
       this.save(); return null;
     },
-    adminResetStudentPassword(key, password) {
+    async adminResetStudentPassword(key, password) {
+      if (!this.isAdmin()) return 'Admin only.';
       const u = data.users[key]; if (!u) return 'No such student.';
       const e = pwError(password); if (e) return e;
+      if (server) {
+        try { await api('POST', '/api/admin/reset-password', { form: { username: key, password } }); return null; } catch (err) { return err.message; }
+      }
       u.pass = U.makePassword(password); this.save(); return null;
+    },
+    async adminDeleteUser(key) {
+      if (!this.isAdmin()) return;
+      if (server) await api('DELETE', '/api/admin/student', { query: { u: key } });
+      delete data.users[key]; if (data.current === key) data.current = null;
+      if (!server) this.save();
+    },
+    /** Admin, server mode: upload students that already have password hashes. Returns how many were skipped. */
+    async adminPutUsers(entries) {
+      if (!server || !this.isAdmin()) return 0;
+      const skipped = await putUsers(entries);
+      await reloadState(true);
+      return skipped;
     },
 
     addAttempt(att) {
@@ -128,16 +280,34 @@
       if (src.dailyGoal) u.dailyGoal = src.dailyGoal;
       this.save();
     },
-    // Full backup (admin only): every account and custom question.
-    exportJson() { return JSON.stringify(data, null, 2); },
-    importJson(text) {
-      const d = JSON.parse(text); if (!d.users) throw new Error('Not a full platform backup file');
+    // Full backup (admin only): every account and custom question. The server-mode backup has the same format,
+    // without the admin account, so a backup from either mode restores in either mode.
+    async exportJson() {
+      if (!this.isAdmin()) throw new Error('Admin only.');
+      if (server) return JSON.stringify(await api('GET', '/api/admin/backup'), null, 2);
+      return JSON.stringify(data, null, 2);
+    },
+    /** Returns a message for the admin when some accounts could not be restored, otherwise nothing. */
+    async importJson(text) {
+      if (!this.isAdmin()) throw new Error('Admin only.');
+      const d = JSON.parse(text); if (!d || typeof d.users !== 'object') throw new Error('Not a full platform backup file');
+      if (server) {
+        const skipped = await putUsers(Object.entries(d.users));
+        data.custom = Array.isArray(d.custom) ? d.custom : [];
+        queuePush(); await this.flush(); await reloadState(true);
+        return skipped ? `Backup restored. ${skipped} old account(s) without a password were skipped.` : null;
+      }
       const keepAdmin = data.admin;
       data = migrate(d);
       if (!d.admin) data.admin = keepAdmin; // an old v1 backup must not reset the admin password
       data.current = null; this.save();
+      return null;
     },
-    resetAll() { const a = data.admin; data = blank(); data.admin = a; this.save(); },
+    async resetAll() {
+      if (!this.isAdmin()) return;
+      if (server) { await api('POST', '/api/admin/erase-all'); data.users = {}; data.current = null; data.custom = []; lastSent.custom = '[]'; lastSent.mine = ''; return; }
+      const a = data.admin; data = blank(); data.admin = a; this.save();
+    },
   };
 
   // ================= Custom (admin) questions =================
