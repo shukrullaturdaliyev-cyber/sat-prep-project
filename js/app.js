@@ -11,6 +11,7 @@
   const I = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
   const ICON = {
     test: I('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 13l2 2 4-4"/>'),
+    globe: I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9s1.3-6.5 3.8-9z"/>'),
     fire: I('<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8 0 4 3 7 7 7z"/>'),
     book: I('<path d="M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1z"/><path d="M12 6v14"/>'),
     chart: I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>'),
@@ -106,9 +107,10 @@
   const SIDE = [
     ['Overview', [['', 'Home', 'home'], ['results', 'Performance', 'chart'], ['leaderboard', 'Leaderboard', 'trophy']]],
     ['Practice', [['tests', 'Practice test', 'test'], ['drills', 'Topic drills', 'target'], ['hard', 'Hard Files', 'fire'], ['mistakes', 'Mistakes log', 'alert']]],
+    ['Study abroad', [['universities', 'Universities', 'cap'], ['exams', 'Exams abroad', 'globe'], ['countries', 'Exams by country', 'flag']]],
     ['Account', [['profile', 'Profile', 'user']]],
   ];
-  const PAGE_TITLE = { '': 'Home', learn: 'Practice', tests: 'Practice test', test: 'Practice test', drills: 'Topic drills', practice: 'Practice', hard: 'Hard Files', mistakes: 'Mistakes log', results: 'Performance', leaderboard: 'Leaderboard', profile: 'Profile' };
+  const PAGE_TITLE = { '': 'Home', learn: 'Practice', tests: 'Practice test', test: 'Practice test', drills: 'Topic drills', practice: 'Practice', hard: 'Hard Files', mistakes: 'Mistakes log', results: 'Performance', leaderboard: 'Leaderboard', profile: 'Profile', exams: 'Exams abroad', countries: 'Exams by country', universities: 'Universities' };
   const NAV_GROUP = { learn: 'tests', practice: 'drills' };
   const BRAND = `SAT <b>Prep</b>`;
   const sideState = () => { try { return JSON.parse(localStorage.getItem('satprep.side') || '{}'); } catch (e) { return {}; } };
@@ -182,6 +184,9 @@
       case 'practice': return practice ? renderPractice() : go('#/drills');
       case 'results': return parts[1] ? renderResult(parts[1]) : renderResults(params.get('f') || 'all');
       case 'profile': return renderProfile();
+      case 'exams': return renderExams(params.get('f') || 'all');
+      case 'countries': return renderCountries();
+      case 'universities': return renderUniversities(params.get('in') || 'abroad', params.get('edit') === '1');
       case 'leaderboard': return renderLeaderboard(params.get('by') || 'score');
       default: return go('#/');
     }
@@ -403,6 +408,7 @@
       ['#/drills', 'target', 'Topic drills', 'Drill skills by topic'],
       ['#/hard', 'fire', 'Hard Files', 'The hardest questions by skill'],
       ['#/mistakes', 'alert', 'Mistakes log', miss.length ? `${miss.length} to rework` : 'Rework what you got wrong'],
+      ['#/exams', 'globe', 'Exams abroad', 'AP, CSCA, IELTS, TOEFL, ACT'],
     ];
     const statCard = (ic, v, unit, l, sub, fill) => `<div class="stat-card"><span class="ic">${ICON[ic]}</span><div class="v tnum">${v}<small>${unit}</small></div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}${fill !== undefined ? `<div class="meter"><span style="width:${fill}%"></span></div>` : ''}</div>`;
     const secBar = (sec, cls) => { const b = sec === 'rw' ? s.bestRW : s.bestMath; return `<div class="sec-row"><div class="row" style="justify-content:space-between"><span class="row" style="gap:8px">${ICON[sec === 'rw' ? 'book' : 'calc']}${secName(sec)}</span><span class="tnum"><b>${b ?? '—'}</b><small>/800</small></span></div><div class="meter ${cls}"><span style="width:${b ? pct(b - 200, 600) : 0}%"></span></div></div>`; };
@@ -522,7 +528,7 @@
 
   // Real practice tests: fixed modules taken from real exams, grouped by collection (e.g. "September 2026").
   function realTestsHtml(busy) {
-    const list = PracticeTests.list(); if (!list.length) return '';
+    const list = PracticeTests.list().filter((t) => !t.exam); if (!list.length) return '';
     const groups = {}; for (const t of list) (groups[t.collection] = groups[t.collection] || []).push(t);
     return Object.entries(groups).map(([col, ts]) => `
       <div class="page-head" style="margin-top:32px"><div><h2 style="margin:0">Real practice tests · ${esc(col)}</h2><p>Real exam modules, exactly as given. Scored as correct answers out of the total.</p></div></div>
@@ -539,10 +545,134 @@
         </div>`;
       }).join('')}</div>`).join('');
   }
+  // ======================= Exams abroad (AP, CSCA, English tests...) =======================
+  function setStats(u, key) {
+    const done = u.attempts.filter((a) => a.type === 'real' && a.testKey === key);
+    if (!done.length) return '';
+    const best = done.reduce((b, a) => (a.correct / a.total > b.correct / b.total ? a : b));
+    return `<span class="small muted">Best ${best.correct}/${best.total} · ${done.length} attempt${done.length > 1 ? 's' : ''}</span>`;
+  }
+  function examCard(e, u, busy) {
+    const sets = Exams.sets(e.id);
+    return `<div class="card stack exam-card" id="exam-${esc(e.id)}">
+      <div class="row"><span class="badge">${esc(e.family)}</span><span class="spacer"></span>${e.url ? `<a class="small" href="${esc(e.url)}" target="_blank" rel="noopener">Official page ↗</a>` : ''}</div>
+      <h3 style="margin:0">${esc(e.name)}</h3>
+      <p class="muted" style="margin:0">${esc(e.summary)}</p>
+      <details class="howto"><summary>Format and scoring</summary>
+        <ul class="exam-facts">${(e.format || []).map((f) => `<li>${esc(f)}</li>`).join('')}${e.scoring ? `<li><b>Scoring:</b> ${esc(e.scoring)}</li>` : ''}${e.when ? `<li><b>When:</b> ${esc(e.when)}</li>` : ''}</ul>
+      </details>
+      ${sets.length ? sets.map((t) => { const ns = PracticeTests.moduleNumbers(t), qn = ns.reduce((a, n) => a + t.modules[n].q.length, 0), min = ns.reduce((a, n) => a + t.modules[n].min, 0);
+        return `<div class="exam-set"><div><b>${esc(t.name)}</b><div class="small muted">${qn} questions · ${min} min ${setStats(u, t.key)}</div></div>
+          <div class="row">${busy ? `<span class="small muted">Finish the test in progress first</span>` : `<button class="btn btn-accent btn-sm" data-act="start-real" data-key="${esc(t.key)}" data-timed="1">Start timed</button><button class="btn btn-ghost btn-sm" data-act="start-real" data-key="${esc(t.key)}" data-timed="0">Untimed</button>`}</div></div>`; }).join('')
+        : `<div class="small muted">Practice set coming soon. Use the official page for sample questions.</div>`}
+    </div>`;
+  }
+  function renderExams(filter) {
+    const u = Store.user(), busy = !!u.inProgress, fams = Exams.families();
+    const list = Exams.list().filter((e) => filter === 'all' || e.family === filter);
+    $app.innerHTML = shell('exams', `
+      <div class="page-head"><div><h1>Exams abroad</h1><p>AP, CSCA, IELTS, TOEFL, ACT and more: what each exam is, and original practice sets scored instantly.</p></div>
+        <div class="row"><a class="btn btn-ghost" href="#/countries">${ICON.flag} Which exams do I need?</a></div></div>
+      <div class="tabs">${[['all', 'All'], ...fams.map((f) => [f, f])].map(([k, l]) => `<a class="tab ${filter === k ? 'active' : ''}" style="text-decoration:none" href="#/exams?f=${encodeURIComponent(k)}">${esc(l)}</a>`).join('')}</div>
+      ${list.length ? `<div class="grid g2" style="align-items:start">${list.map((e) => examCard(e, u, busy)).join('')}</div>` : `<div class="card empty">No exams here yet.</div>`}
+      <p class="small muted" style="margin-top:18px">Practice sets are written for this platform in the style of each exam; they are not official questions. Formats change, so always check the official page before you register.</p>`);
+  }
+  function renderCountries() {
+    const g = Exams.guide();
+    const examLink = (txt) => esc(txt);
+    $app.innerHTML = shell('countries', `
+      <div class="page-head"><div><h1>Exams by country</h1><p>Which exams students from Uzbekistan usually need for a bachelor's degree abroad.</p></div>
+        <div class="row"><a class="btn btn-accent" href="#/exams">Practice exams ${ICON.arrow}</a></div></div>
+      ${g.length ? `<div class="grid g3" style="align-items:start">${g.map((c) => `<div class="card stack">
+          <h3 style="margin:0"><span aria-hidden="true">${esc(c.flag || '')}</span> ${esc(c.country)}</h3>
+          <ul class="exam-facts">${(c.exams || []).map((x) => `<li>${examLink(x)}</li>`).join('')}</ul>
+          ${c.note ? `<p class="small muted" style="margin:0">${esc(c.note)}</p>` : ''}
+          ${(c.sources || []).length ? `<div class="small">Sources: ${c.sources.map((s, i) => `<a href="${esc(s)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</div>` : ''}
+        </div>`).join('')}</div>` : `<div class="card empty">The country guide is not loaded.</div>`}
+      <p class="small muted" style="margin-top:18px">Requirements differ between universities and change every year. Always confirm on the university's own admissions page.</p>`);
+  }
+  // ======================= Universities: scores in, suggestions out =======================
+  const UNI_FIELDS = [
+    ['sat', 'SAT', '400–1600', 400, 1600, 10], ['act', 'ACT', '1–36', 1, 36, 1],
+    ['ielts', 'IELTS', '0–9', 0, 9, 0.5], ['toefl', 'TOEFL iBT', '0–120', 0, 120, 1], ['duolingo', 'Duolingo', '10–160', 10, 160, 5],
+    ['ap5', 'AP exams scored 5', 'how many', 0, 30, 1], ['ap4', 'AP exams scored 4', 'how many', 0, 30, 1],
+    ['national', 'National test (BMBA)', '0–189', 0, 189, 0.1],
+  ];
+  const FIT_ORDER = ['reach', 'target', 'likely', 'open', 'far'];
+  const FIT_NOTE = { reach: 'Possible, but your scores are below theirs or very few applicants get in.', target: 'Your scores are like those of students they admit.', likely: 'Your scores are above most of their students.', open: 'Admission is mostly by their own exam or documents. Check the requirements.', far: 'Below a stated minimum. Raise this score first.' };
+  function uniPhoto(x) {
+    const ini = esc((x.short || x.name).split(/\s+/).map((w) => w[0]).join('').slice(0, 4));
+    return x.image ? `<div class="uni-photo"><img src="${esc(x.image)}" alt="${esc(x.name)} campus" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none');this.remove()"><span class="ini">${ini}</span></div>`
+      : `<div class="uni-photo none"><span class="ini">${ini}</span></div>`;
+  }
+  function uniCard(x, m) {
+    const chips = [
+      Array.isArray(x.sat) ? `SAT ${x.sat[0]}–${x.sat[1]}` : x.satMin ? `SAT ${x.satMin}+` : '',
+      x.ielts ? `IELTS ${x.ielts}+` : '', x.acceptance != null ? `${x.acceptance}% admitted` : '', x.tuition || '',
+    ].filter(Boolean);
+    return `<div class="card uni-card">
+      ${uniPhoto(x)}
+      <div class="stack" style="gap:8px">
+        <div class="row" style="gap:6px"><span class="small muted">${esc(x.flag || '')} ${esc(x.city)}, ${esc(x.country)} · ${esc(x.type)}</span><span class="spacer"></span>${m ? `<span class="fit ${m.fit}">${Unis.LABEL[m.fit]}</span>` : ''}</div>
+        <h3 style="margin:0">${esc(x.name)}</h3>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+        ${m && m.reasons.length ? `<ul class="fit-why">${m.reasons.map((r) => `<li class="${r.ok === true ? 'ok' : r.ok === false ? 'no' : ''}">${r.ok === true ? '✓' : r.ok === false ? '✕' : '•'} ${esc(r.text)}</li>`).join('')}</ul>` : ''}
+        <details class="howto"><summary>Requirements</summary><ul class="exam-facts">${(x.requirements || []).map((r) => `<li>${esc(r)}</li>`).join('')}${x.aid ? `<li><b>Aid:</b> ${esc(x.aid)}</li>` : ''}</ul>
+          <div class="small">Sources: ${(x.sources || []).map((s, i) => `<a href="${esc(s)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</div></details>
+        <div class="row small"><a href="${esc(x.website)}" target="_blank" rel="noopener">Website ↗</a><span class="spacer"></span>${x.imagePage ? `<a class="muted" href="${esc(x.imagePage)}" target="_blank" rel="noopener" title="${esc(x.imageCredit || '')}">Photo: Wikimedia Commons</a>` : ''}</div>
+      </div>
+    </div>`;
+  }
+  function renderUniversities(where, editing) {
+    const u = Store.user(), p = u.uniProfile || null, practice = userSummary(u).bestTotal;
+    const all = Unis.list(), uz = (x) => x.country === 'Uzbekistan';
+    if (where !== 'uz' && !all.some((x) => !uz(x))) where = 'uz'; // only Uzbek universities loaded so far
+    const pool = all.filter((x) => (where === 'uz' ? uz(x) : !uz(x)));
+    const countries = [...new Set(all.filter((x) => !uz(x)).map((x) => x.country))];
+    const showForm = !p || editing;
+    const v = (k) => (p && p[k] != null ? p[k] : '');
+    const form = `<form class="card stack" data-form="uni-profile">
+        <h2 style="margin:0">Your scores</h2>
+        <p class="muted" style="margin:0">Fill in what you have; leave the rest empty. We use them only to sort universities for you.${practice ? ` Your best practice SAT here is <b>${practice}</b>. Enter your official score if you have one.` : ''}</p>
+        <div class="uni-form">${UNI_FIELDS.map(([k, l, ph, mn, mx, st]) => `<div class="field"><label for="uf-${k}">${l}</label><input class="input" id="uf-${k}" name="${k}" type="number" inputmode="decimal" min="${mn}" max="${mx}" step="${st}" placeholder="${ph}" value="${v(k)}"></div>`).join('')}</div>
+${countries.length ? `<div class="field"><label>Countries abroad you are interested in</label><div class="row" style="flex-wrap:wrap;gap:8px">${countries.map((c) => `<label class="chip chip-btn"><input type="checkbox" name="country" value="${esc(c)}" ${!p || !p.countries || !p.countries.length || p.countries.includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div></div>` : ''}
+        <div class="row"><button class="btn btn-accent" type="submit">Find my universities</button>${p ? `<a class="btn btn-ghost" href="#/universities?in=${where}">Cancel</a>` : ''}</div>
+      </form>`;
+    let body;
+    if (showForm) body = form;
+    else {
+      const shown = pool.filter((x) => where === 'uz' || !p.countries || !p.countries.length || p.countries.includes(x.country));
+      const res = shown.map((x) => ({ x, m: Unis.match(x, p) }));
+      const groups = FIT_ORDER.map((f) => [f, res.filter((r) => r.m.fit === f).sort((a, b) => (a.x.acceptance ?? 101) - (b.x.acceptance ?? 101) || a.x.name.localeCompare(b.x.name))]).filter(([, rs]) => rs.length);
+      const mine = UNI_FIELDS.filter(([k]) => p[k] != null).map(([k, l]) => `${l.replace('AP exams scored', 'AP')} ${k.startsWith('ap') ? `× ${p[k]}` : p[k]}`).join(' · ') || 'no scores yet';
+      body = `<div class="card row" style="justify-content:space-between;flex-wrap:wrap"><div><b>Your scores:</b> <span class="muted">${esc(mine)}</span></div><a class="btn btn-ghost btn-sm" href="#/universities?in=${where}&edit=1">Edit scores</a></div>
+        ${groups.length ? groups.map(([f, rs]) => `<div class="uni-group"><div class="row" style="margin:26px 0 4px"><h2 style="margin:0">${Unis.LABEL[f]}</h2><span class="badge">${rs.length}</span></div>
+          <p class="small muted" style="margin:0 0 12px">${FIT_NOTE[f]}</p>
+          ${f === 'far' ? `<details><summary class="small">Show ${rs.length}</summary><div class="grid g3 uni-grid">${rs.map((r) => uniCard(r.x, r.m)).join('')}</div></details>` : `<div class="grid g3 uni-grid">${rs.map((r) => uniCard(r.x, r.m)).join('')}</div>`}</div>`).join('')
+          : `<div class="card empty" style="margin-top:16px">No universities loaded for this view yet.</div>`}`;
+    }
+    $app.innerHTML = shell('universities', `
+      <div class="page-head"><div><h1>Universities</h1><p>Enter your SAT, IELTS and AP scores and see where you fit, abroad and in Uzbekistan.</p></div>
+        <div class="row"><a class="btn btn-ghost" href="#/countries">${ICON.flag} Exams by country</a></div></div>
+      ${p ? `<div class="tabs">${[['abroad', 'Abroad'], ['uz', 'Uzbekistan']].filter(([k]) => k === 'uz' || all.some((x) => !uz(x))).map(([k, l]) => `<a class="tab ${where === k ? 'active' : ''}" style="text-decoration:none" href="#/universities?in=${k}">${l} <span class="muted">${all.filter((x) => (k === 'uz' ? uz(x) : !uz(x))).length}</span></a>`).join('')}</div>` : ''}
+      ${body}
+      <p class="small muted" style="margin-top:18px">Suggestions compare your scores with published admission data (middle 50% scores, minimums, acceptance rates). Admission also depends on grades, essays and more, and rules change every year: always check the university's own page.</p>`);
+    const fm = document.querySelector('[data-form="uni-profile"]');
+    if (fm) fm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(fm), prof = {};
+      for (const [k, , , mn, mx] of UNI_FIELDS) { const raw = String(fd.get(k) || '').trim(); const n = Number(raw); prof[k] = raw === '' || Number.isNaN(n) ? null : Math.min(mx, Math.max(mn, n)); }
+      prof.countries = fd.getAll('country');
+      if (prof.countries.length === countries.length) prof.countries = [];
+      Store.user().uniProfile = prof; Store.save();
+      go(`#/universities?in=${where}`);
+    });
+  }
+
   function startRealTest(key, timed) {
     const t = PracticeTests.get(key); if (!t) return;
     const u = Store.user(), order = PracticeTests.moduleNumbers(t), first = order[0];
-    u.inProgress = { id: U.uid(), startedAt: Date.now(), timed, kind: 'real', real: { key, order, name: t.name }, queue: [t.section], part: 0, section: t.section, results: [], module: first, route: null, phase: 'question', current: 0, lastTick: Date.now(), mods: { [first]: realModule(t, first, timed) } };
+    u.inProgress = { id: U.uid(), startedAt: Date.now(), timed, kind: 'real', real: { key, order, name: t.name, exam: t.exam, examName: t.exam && Exams.get(t.exam) ? Exams.get(t.exam).name : null }, queue: [t.section], part: 0, section: t.section, results: [], module: first, route: null, phase: 'question', current: 0, lastTick: Date.now(), mods: { [first]: realModule(t, first, timed) } };
     Store.save(); ui.navOpen = false; ui.elimMode = false; ui.calcOpen = false;
     go('#/test');
   }
@@ -560,9 +690,9 @@
         const ok = QB.isCorrect(q, m.responses[i]); if (ok) c++;
         items.push({ q, response: m.responses[i], correct: ok, module: k, section: s.section, qn: i + 1, marked: m.marked[i], spent: Math.round(m.spent[i] / 1000) });
       });
-      mods.push({ module: k, name: m.name, correct: c, total: m.questions.length });
+      mods.push({ module: k, name: m.name, min: m.min, correct: c, total: m.questions.length });
     }
-    const att = { id: s.id, type: 'real', section: s.section, title: s.real.name, testKey: s.real.key, mods, date: Date.now(), timed: s.timed, correct: items.filter((x) => x.correct).length, total: items.length, duration: Math.round(items.reduce((a, it) => a + it.spent, 0)), items };
+    const att = { id: s.id, type: 'real', section: s.section, title: s.real.name, testKey: s.real.key, exam: s.real.exam || null, examName: s.real.examName || null, mods, date: Date.now(), timed: s.timed, correct: items.filter((x) => x.correct).length, total: items.length, duration: Math.round(items.reduce((a, it) => a + it.spent, 0)), items };
     u.inProgress = null; Store.addAttempt(att);
     ui.calcOpen = false;
     go(`#/results/${att.id}`);
@@ -576,7 +706,7 @@
   const curMod = () => ip().mods[ip().module];
   const secOf = (s) => s.section || 'math';
   const cfgOf = (s) => Engine.SECTION_TEST[secOf(s)];
-  const modTitle = (s) => s.real ? `${esc(s.real.name)} · Module ${s.module}` : `Section ${(s.part || 0) + 1}, Module ${s.module}: ${secName(secOf(s))}`;
+  const modTitle = (s) => s.real ? `${esc(s.real.name)}${s.real.exam && s.real.order.length === 1 ? '' : ` · Module ${s.module}`}` : `Section ${(s.part || 0) + 1}, Module ${s.module}: ${secName(secOf(s))}`;
   function newModule(questions, timed, section = 'math') {
     const n = questions.length;
     return { questions, responses: Array(n).fill(null), marked: Array(n).fill(false), elim: {}, spent: Array(n).fill(0), remaining: timed ? Engine.SECTION_TEST[section].minutes * 60000 : null, endsAt: null, startedAt: Date.now() };
@@ -621,7 +751,7 @@
         <div class="timer tnum" id="timer"></div>
         <div class="tools">
           ${isMath ? `<button class="tool ${ui.calcOpen ? 'on' : ''}" data-act="calc">${ICON.calc}Calculator</button>
-          <button class="tool" data-act="reference">${ICON.ref}Reference</button>` : ''}
+          ${s.real && s.real.exam ? '' : `<button class="tool" data-act="reference">${ICON.ref}Reference</button>`}` : ''}
           <button class="tool" data-act="exit-test">${ICON.exit}Save &amp; Exit</button>
         </div>
       </div>
@@ -1046,11 +1176,11 @@
     const isTest = a.type === 'test' || a.type === 'real', isReal = a.type === 'real';
     $app.innerHTML = shell('results', `
       <div class="page-head"><div><h1>${esc(a.title)}</h1><p>${U.fmtDate(a.date)}</p></div>
-        <div class="row"><a class="btn btn-ghost" href="#/results">All results</a>${isTest ? `<a class="btn btn-accent" href="#/tests">New test</a>` : `<a class="btn btn-accent" href="#/drills">New drill</a>`}</div></div>
+        <div class="row"><a class="btn btn-ghost" href="#/results">All results</a>${isTest ? `<a class="btn btn-accent" href="${a.exam ? '#/exams' : '#/tests'}">New test</a>` : `<a class="btn btn-accent" href="#/drills">New drill</a>`}</div></div>
       <div class="grid g2" style="align-items:stretch">
         <div class="card score-hero">
-          ${isReal ? `<div><div class="score-big">${a.correct}/${a.total}</div><div class="score-range">Correct · ${pct(a.correct, a.total)}% · real practice test</div></div>
-            <div class="stack small">${(a.mods || []).map((m) => `<div><b>${esc(m.name)}</b>: ${m.correct}/${m.total}</div>`).join('')}<div class="muted">${secName(a.section)} · ${a.timed ? 'Timed' : 'Untimed'} · ${U.fmtTime(a.duration)} total</div></div>`
+          ${isReal ? `<div><div class="score-big">${a.correct}/${a.total}</div><div class="score-range">Correct · ${pct(a.correct, a.total)}% · ${a.exam ? 'practice set' : 'real practice test'}</div></div>
+            <div class="stack small">${(a.mods || []).map((m) => `<div><b>${esc(m.name)}</b>: ${m.correct}/${m.total}</div>`).join('')}<div class="muted">${esc(a.examName || secName(a.section))} · ${a.timed ? 'Timed' : 'Untimed'} · ${U.fmtTime(a.duration)} total</div></div>`
           : isTest && a.section === 'full' ? `<div><div class="score-big">${a.score}</div><div class="score-range">Estimated total · 400–1600</div></div>
             <div class="stack small">${a.parts.map((p) => `<div><b>${secName(p.section)}: ${p.score}</b> <span class="muted">· ${p.correct}/${p.total} correct · ${p.route === 'hard' ? 'harder' : 'easier'} Module 2</span></div>`).join('')}<div class="muted">${a.timed ? 'Timed' : 'Untimed'} · ${U.fmtTime(a.duration)} total</div></div>`
           : isTest ? `<div><div class="score-big">${a.score}</div><div class="score-range">Estimated ${secName(a.section || 'math')} score · 200–800</div></div>
@@ -1078,11 +1208,12 @@
     if (!a.items.some((it) => it.spent > 0)) return '';
     const secs = [...new Set(a.items.map((it) => it.section || 'math'))];
     const target = { rw: 71, math: 95 }; // seconds per question on test day
+    const ownPace = a.type === 'real' && (a.mods || []).length && a.mods.every((m) => m.min) ? a.mods.reduce((t, m) => t + m.min * 60, 0) / a.total : null;
     const n = (it, i) => it.qn || (i % (a.total / (secs.length * 2))) + 1;
     const slow = a.items.map((it, i) => ({ ...it, n: n(it, i) })).sort((x, y) => (y.spent || 0) - (x.spent || 0)).slice(0, 3);
     return `<div class="card" style="margin-top:16px"><h3>Pacing</h3>
       <div class="grid g4">${secs.map((sec) => { const xs = a.items.filter((it) => (it.section || 'math') === sec); const avg = xs.reduce((t, it) => t + (it.spent || 0), 0) / xs.length;
-        return `<div class="stat"><span class="v tnum" style="font-size:1.6rem">${U.fmtTime(avg)}</span><span class="l">Avg per question · ${secName(sec)} <span class="muted">(test day ≈ ${U.fmtTime(target[sec])})</span></span></div>`; }).join('')}
+        return `<div class="stat"><span class="v tnum" style="font-size:1.6rem">${U.fmtTime(avg)}</span><span class="l">Avg per question · ${esc(a.examName || secName(sec))} <span class="muted">(${ownPace ? 'allowed' : 'test day'} ≈ ${U.fmtTime(ownPace || target[sec])})</span></span></div>`; }).join('')}
         <div class="stat"><span class="v tnum" style="font-size:1.6rem">${a.items.filter((it) => it.spent > 120).length}</span><span class="l">Questions over 2:00</span></div>
         <div class="stack small"><b>Slowest questions</b>${slow.map((it) => `<div class="row" style="gap:6px"><span class="status-ico ${it.correct ? 'ok' : 'no'}" style="width:18px;height:18px;font-size:.65rem">${it.correct ? '✓' : '✕'}</span>${secs.length > 1 ? `${(QB.sectionById[it.section] || {}).short} ` : ''}M${it.module} · Q${it.n} <span class="muted">${U.fmtTime(it.spent)}</span></div>`).join('')}</div>
       </div></div>`;

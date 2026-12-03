@@ -755,3 +755,27 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
 .choice .content .tex-table { margin: 0; }
 .stem .tex[data-d="1"] { margin: 10px 0; text-align: center; overflow-x: auto; }
 .stem .passage img { max-width: 100%; height: auto; }
+
+/* Exams abroad */
+.start-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.exam-facts { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: .9rem; }
+.exam-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.stem pre, .choice pre { background: var(--surface-3); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: .88rem; line-height: 1.5; text-align: left; }
+.stem pre code, .choice pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+
+/* Universities */
+.uni-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.uni-grid { align-items: start; }
+.uni-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.uni-card > .stack { padding: 16px 18px 18px; }
+.uni-photo { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--accent-soft), var(--surface-3)); overflow: hidden; }
+.uni-photo img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
+.uni-photo .ini { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 1.8rem; letter-spacing: .04em; color: var(--accent-text); opacity: .7; }
+.fit { font-size: .72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
+.fit.likely { background: var(--good-50); color: var(--good); }
+.fit.target { background: var(--warn-50); color: var(--warn); }
+.fit.reach { background: var(--accent-soft); color: var(--accent-text); }
+.fit.far { background: var(--bad-50); color: var(--bad); }
+.fit-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .86rem; color: var(--text-2); }
+.fit-why li.ok { color: var(--good); }
+.fit-why li.no { color: var(--bad); }

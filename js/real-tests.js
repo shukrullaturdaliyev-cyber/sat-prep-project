@@ -73,7 +73,11 @@
   function add(collection, j) {
     const key = slug(j.test);
     let t = tests.find((x) => x.key === key);
-    if (!t) { t = { key, collection, name: j.test, subject: j.subject, section: j.subject === 'math' ? 'math' : 'rw', of: j.of, modules: {} }; tests.push(t); }
+    if (!t) {
+      // exam: id of an Exams catalog entry (AP, CSCA, ...); none for SAT. tex: stems are LaTeX (default for every subject but English).
+      t = { key, collection, name: j.test, subject: j.subject, section: j.subject === 'math' ? 'math' : 'rw', exam: j.exam || null, tex: j.tex !== undefined ? !!j.tex : j.subject !== 'english', of: j.of, modules: {} };
+      tests.push(t);
+    }
     j.modules.forEach((m, i) => { t.modules[j.module + i] = m; });
   }
   const get = (key) => tests.find((t) => t.key === key);
@@ -82,7 +86,7 @@
   // One supplied question -> the runtime question shape the exam runner and results pages use.
   function question(t, n, i) {
     const [type, stem, choices, answer, extra] = t.modules[n].q[i];
-    const math = t.section === 'math', figs = Array.isArray(extra) ? extra : [];
+    const math = t.tex, figs = Array.isArray(extra) ? extra : [];
     const html = (s) => (math ? toHtml(s, figs) : s);
     const base = { id: `real:${t.key}:${n}:${i + 1}`, source: 'real', section: t.section, domain: '', skill: '', difficulty: '', explanation: 'No explanation is available for this real test question.' };
     const stemHtml = math ? toHtml(stem, figs) : `${extra ? `<div class="passage">${extra}</div>` : ''}<p class="prompt">${stem}</p>`;
@@ -98,5 +102,17 @@
   const questions = (t, n) => t.modules[n].q.map((_, i) => question(t, n, i));
 
   global.PracticeTests = { add, get, list: () => tests.slice(), moduleNumbers, questions };
+
+  // ---------------- Exams for studying abroad (AP, CSCA, English tests...) ----------------
+  // Each entry: { id, family, name, summary, format: [], scoring, when?, url }. Practice sets point at it with "exam": id.
+  const exams = [], families = [];
+  let guide = [];
+  global.Exams = {
+    add(list) { for (const x of list) { if (exams.some((e) => e.id === x.id)) continue; exams.push(x); if (!families.includes(x.family)) families.push(x.family); } },
+    setGuide(countries) { guide = countries; },
+    list: () => exams.slice(), families: () => families.slice(), guide: () => guide.slice(),
+    get: (id) => exams.find((e) => e.id === id),
+    sets: (id) => tests.filter((t) => t.exam === id),
+  };
   global.Tex = { toHtml, typeset };
 })(typeof window !== 'undefined' ? window : globalThis);
