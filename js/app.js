@@ -201,46 +201,170 @@
     recipe: 'The colon promises an example of the missing word: measurements to a tenth of a millimeter, every change dated and explained. That is extreme care, so <b>meticulous</b> fits. “Brief” is the trap: the notes are precise, not short.',
   };
   let demoPick = null, demoStart = Date.now();
+  // Campus photos for the landing page: local copies (img/landing/) of Wikimedia Commons files, credited in the footer.
+  const LAND_PHOTOS = {
+    usa: ['MIT, Killian Court', 'MIT_Killian_Court.jpg', 'Madcoverboy, CC BY-SA 3.0'],
+    uk: ['Oxford, Radcliffe Camera', 'Radcliffe_Camera_Oxford_2018_02.jpg', 'Julian Herzog, CC BY 4.0'],
+    canada: ['University of Toronto', 'Toronto_University_College_1.jpg', 'GoginkLobabi, CC BY-SA 4.0'],
+    china: ['Tsinghua University', 'Tsinghua_University_-_snowy_path_to_white_gate.JPG', 'pfctdayelise, CC BY-SA 2.5'],
+    korea: ['Seoul National University', 'SeoulNatlUnivMainGateAtNight.jpg', 'Deuterium 001, CC BY 3.0'],
+    japan: ['University of Tokyo, Yasuda Auditorium', 'Yasuda_Auditorium_-_Tokyo_University_2.jpg', 'Kakidai, CC BY-SA 4.0'],
+    turkey: ['Boğaziçi University', 'Wisteria_south_campus_Bogazici_University_2022.jpg', 'Furkan Akkurt, CC BY-SA 4.0'],
+    italy: ['Politecnico di Milano', 'PoliMi_main_building.jpg', 'Pasafr, CC BY-SA 4.0'],
+    malaysia: ['Universiti Malaya', 'Universiti_Malaya_KL_gate.jpg', '*angys*, CC BY-SA 4.0'],
+  };
+  const LAND_UNIS = ['wiut', 'inha', 'cau', 'ttpu', 'nuuz', 'samsu']; // each has img/landing/<id>.jpg
+  const LAND_COUNTRY = { USA: 'usa', UK: 'uk', Canada: 'canada', China: 'china', 'South Korea': 'korea', Japan: 'japan', Turkey: 'turkey', Italy: 'italy', Malaysia: 'malaysia' };
+  const landImg = (key, alt, cls = '') => `<img class="${cls}" src="img/landing/${key}.jpg" alt="${esc(alt)}" loading="lazy" onerror="this.style.visibility='hidden'">`;
+
   function renderLanding() {
     const done = demoPick !== null, ok = demoPick === DEMO.answer;
     if (!done && !ticker) { demoStart = Date.now(); ticker = setInterval(() => { const el = document.getElementById('demoClock'); if (!el) return clearInterval(ticker); el.textContent = U.fmtTime((Date.now() - demoStart) / 1000); }, 1000); }
     const bar = (l, v) => `<div class="pv-bar"><div><span>${l}</span><span class="tnum">${v}%</span></div><i><b style="width:${v}%"></b></i></div>`;
+
+    // Everything below is counted from the loaded data, so the page stays true when content is added.
+    const exams = Exams.list(), sets = PracticeTests.list(), abroad = sets.filter((t) => t.exam);
+    const qCount = (list) => list.reduce((n, t) => n + Object.values(t.modules).reduce((k, m) => k + m.q.length, 0), 0);
+    const byFamily = (f) => exams.filter((e) => e.family === f);
+    const famQs = (f) => qCount(abroad.filter((t) => (Exams.get(t.exam) || {}).family === f));
+    const satReal = sets.filter((t) => !t.exam);
+    const short = (e) => e.name.replace(/^AP |^CSCA /, '').replace(': Algebra-Based', '').replace('Professional ', '');
+    const guide = Exams.guide(), unis = Unis.list();
+    const sample = { sat: 1450, ielts: 7, national: 150 };
+
+    const families = [
+      { k: 'usa', tag: 'Digital SAT', title: 'Adaptive SAT, scored 400–1600', text: 'Full tests with two adaptive modules per section, a timer and Desmos, plus drills for every skill.',
+        chips: ['Reading & Writing', 'Math', `${satReal.length} real exam${satReal.length === 1 ? '' : 's'}`, 'Hard Files'], n: null, cta: 'Start the SAT' },
+      { k: 'canada', tag: 'AP', title: `${byFamily('AP').length} AP subjects`, text: 'Exam-style multiple choice for the subjects students take for credit and stronger applications abroad.',
+        chips: byFamily('AP').map(short), n: famQs('AP') },
+      { k: 'china', tag: 'CSCA', title: 'China’s test for international students', text: 'Practice for the CSCA that Chinese universities and CSC scholarships ask for.',
+        chips: byFamily('CSCA').map(short), n: famQs('CSCA') },
+      { k: 'uk', tag: 'English tests', title: 'IELTS, TOEFL, Duolingo and ACT', text: 'The reading and grammar sections, timed like the real test, with the score each university asks for.',
+        chips: byFamily('English tests').map((e) => e.name.replace(' English Test', '')), n: famQs('English tests') },
+    ];
+    const uniTiles = LAND_UNIS.map((id) => Unis.get(id)).filter(Boolean).map((u) => {
+      const m = Unis.match(u, sample), why = (m.reasons.find((r) => r.ok === true) || {}).text || '';
+      return `<div class="lu-card">${landImg(u.id, u.name + ' campus')}
+        <div class="lu-info"><span class="fit ${m.fit}">${Unis.LABEL[m.fit]}</span><b>${esc(u.short || u.name)}</b><span>${esc(u.city)} · ${esc(u.type)}</span>
+        ${why ? `<small>✓ ${esc(why.split(':')[0])}</small>` : ''}</div></div>`;
+    }).join('');
+    const countryTiles = guide.filter((c) => LAND_COUNTRY[c.country]).map((c) => {
+      const key = LAND_COUNTRY[c.country], tests = (c.exams || []).slice(0, 2).map((x) => x.split(' (')[0]);
+      return `<a class="lc-card" href="#/signup">${landImg(key, LAND_PHOTOS[key][0])}
+        <div class="lc-info"><span class="lc-flag">${c.flag || ''}</span><b>${esc(c.country)}</b>
+        <ul>${tests.map((t) => `<li title="${esc(t)}">${esc(t)}</li>`).join('')}</ul><small>${esc(LAND_PHOTOS[key][0])}</small></div></a>`;
+    }).join('');
+    const credits = [
+      ...Object.entries(LAND_PHOTOS).map(([, [what, file, by]]) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(what)}</a> (${esc(by)})`),
+      ...LAND_UNIS.map((id) => Unis.get(id)).filter((u) => u && u.imagePage).map((u) => `<a href="${esc(u.imagePage)}" target="_blank" rel="noopener">${esc(u.short || u.name)}</a> (${esc(u.imageCredit || '')})`),
+    ];
+    const stat = (n, l) => `<div><b class="tnum">${n}</b><span>${l}</span></div>`;
+
     $app.innerHTML = `<div class="land">
-      <header class="land-top"><a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a><span class="spacer"></span>${themeSwitch()}
+      <header class="land-top"><a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a>
+        <nav class="land-nav"><button data-act="land-go" data-to="l-exams">Exams</button><button data-act="land-go" data-to="l-try">Try a question</button><button data-act="land-go" data-to="l-unis">Universities</button><button data-act="land-go" data-to="l-countries">Countries</button></nav>
+        <span class="spacer"></span>${themeSwitch()}
         <a class="land-login" href="#/signin">Log in</a><a class="btn btn-accent" href="#/signup">Get started</a></header>
+
       <section class="land-hero">
         <div class="land-copy">
-          <h1>Prepare for the <span>Digital SAT</span> the way it’s really tested</h1>
-          <p class="lead">Adaptive practice tests for Reading &amp; Writing and Math, drills for every skill, and a clear explanation for every answer.</p>
-          <a class="btn btn-accent btn-lg" href="#/signup">Start practicing free ${ICON.arrow}</a>
-          <ul class="land-points"><li>${ICON.check}Adaptive modules, like test day</li><li>${ICON.check}Reading &amp; Writing + Math</li><li>${ICON.check}Scores on the 400–1600 scale</li></ul>
+          <div class="land-eyebrow">SAT · AP · CSCA · IELTS · TOEFL · Duolingo · ACT</div>
+          <h1>Every test between you and <span>your university</span></h1>
+          <p class="lead">Started as Digital SAT practice; now it prepares you for the AP, CSCA and English tests too, and shows which universities fit your scores.</p>
+          <div class="land-ctas"><a class="btn btn-accent btn-lg" href="#/signup">Start practicing free ${ICON.arrow}</a>
+            <button class="btn btn-ghost btn-lg" data-act="land-go" data-to="l-exams">See every exam</button></div>
+          <ul class="land-points"><li>${ICON.check}Adaptive SAT on the 400–1600 scale</li><li>${ICON.check}${abroad.length} practice sets for exams abroad</li><li>${ICON.check}University matches from your scores</li></ul>
         </div>
-        <div class="land-visual">
-          <div class="pv-card" aria-hidden="true">
+        <div class="land-collage" aria-hidden="true">
+          <figure class="lp lp-a">${landImg('uk', LAND_PHOTOS.uk[0])}<figcaption>🇬🇧 Oxford</figcaption></figure>
+          <figure class="lp lp-b">${landImg('usa', LAND_PHOTOS.usa[0])}<figcaption>🇺🇸 MIT</figcaption></figure>
+          <figure class="lp lp-c">${landImg('wiut', 'Westminster International University in Tashkent')}<figcaption>🇺🇿 WIUT, Tashkent</figcaption></figure>
+          <figure class="lp lp-d">${landImg('japan', LAND_PHOTOS.japan[0])}<figcaption>🇯🇵 Tokyo</figcaption></figure>
+          <div class="float-card fc-score"><div class="cap">Best score</div><div class="fc-big tnum">1480</div><div class="fc-row"><span>R&amp;W <b class="tnum">730</b></span><span>Math <b class="tnum">750</b></span></div></div>
+          <div class="float-card fc-tests"><span class="chip-ok">IELTS 7.5</span><span class="chip-ok">AP Calc BC 5</span><span class="chip-ok">TOEFL 104</span></div>
+          <div class="float-card fc-fit"><span class="fit target">Target</span><b>WIUT</b><small>IELTS 7.5 meets the minimum 6</small></div>
+        </div>
+      </section>
+
+      <section class="land-stats">
+        ${stat(exams.length + 1, 'exams covered')}${stat(qCount(sets), 'questions in practice sets')}${stat(sets.length, 'fixed practice sets')}${stat(guide.length, 'countries in the guide')}${stat(unis.length, 'universities matched')}
+      </section>
+
+      <section class="land-sec" id="l-exams">
+        <div class="land-head"><div class="land-eyebrow">One place for every test</div><h2>From the SAT to the tests universities abroad ask for</h2>
+          <p>Pick the exam, practise under real timing, and see your score and weak topics right after.</p></div>
+        <div class="lf-grid">${families.map((f) => `<article class="lf-card">
+          <div class="lf-photo">${landImg(f.k, LAND_PHOTOS[f.k][0])}<span class="lf-tag">${f.tag}</span></div>
+          <div class="lf-body"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>
+            <div class="lf-chips">${f.chips.map((c) => `<span>${esc(c)}</span>`).join('')}</div>
+            <div class="lf-foot">${f.n != null ? `<span class="muted small">${f.n} practice questions</span>` : '<span class="muted small">Unlimited practice</span>'}<a href="#/signup">${f.cta || 'Practise'} ${ICON.arrow}</a></div></div>
+        </article>`).join('')}</div>
+      </section>
+
+      <section class="land-sec land-try" id="l-try">
+        <div class="land-try-copy"><div class="land-eyebrow">Try it now</div><h2>Answer a real-style question</h2>
+          <p>Every question has a timer, and every answer comes with an explanation of the trap. After a full test you get a score report and the topics to work on next.</p>
+          <div class="pv-card">
             <div class="cap">Score report</div>
             <div class="pv-total tnum">1480</div>
             <div class="pv-split"><div><span>Reading &amp; Writing</span><b class="tnum">730</b></div><div><span>Math</span><b class="tnum">750</b></div></div>
             <div class="cap" style="margin-top:22px">Focus next</div>
             ${bar('Transitions', 68)}${bar('Nonlinear functions', 74)}${bar('Inferences', 81)}
           </div>
-          <div class="demo">
-            <div class="demo-head"><span>${ICON.clock}<span id="demoClock" class="tnum">${U.fmtTime(0)}</span></span><span>${DEMO.skill}</span></div>
-            <div class="demo-body">
-              <div class="stem">${DEMO.stem}</div>
-              <div class="choices">${DEMO.choices.map((c, i) => {
-                const cls = ['choice'];
-                if (done && i === DEMO.answer) cls.push('correct');
-                if (done && i === demoPick && !ok) cls.push('wrong');
-                return `<div class="choice-row"><button class="${cls.join(' ')}" data-act="demo-choose" data-i="${i}" ${done ? 'disabled' : ''}><span class="letter">${done && i === DEMO.answer ? '✓' : LETTERS[i]}</span><span class="content">${c}</span></button></div>`;
-              }).join('')}</div>
-              ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><h4>${ok ? 'Correct' : 'Not quite: the answer is B'}</h4>
-                <div class="exp">${DEMO.recipe}</div>
-                <div style="margin-top:14px"><a class="btn btn-accent btn-sm" href="#/signup">Get more like this ${ICON.arrow}</a></div></div>` : ''}
-            </div>
+        </div>
+        <div class="demo">
+          <div class="demo-head"><span>${ICON.clock}<span id="demoClock" class="tnum">${U.fmtTime(0)}</span></span><span>${DEMO.skill}</span></div>
+          <div class="demo-body">
+            <div class="stem">${DEMO.stem}</div>
+            <div class="choices">${DEMO.choices.map((c, i) => {
+              const cls = ['choice'];
+              if (done && i === DEMO.answer) cls.push('correct');
+              if (done && i === demoPick && !ok) cls.push('wrong');
+              return `<div class="choice-row"><button class="${cls.join(' ')}" data-act="demo-choose" data-i="${i}" ${done ? 'disabled' : ''}><span class="letter">${done && i === DEMO.answer ? '✓' : LETTERS[i]}</span><span class="content">${c}</span></button></div>`;
+            }).join('')}</div>
+            ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><h4>${ok ? 'Correct' : 'Not quite: the answer is B'}</h4>
+              <div class="exp">${DEMO.recipe}</div>
+              <div style="margin-top:14px"><a class="btn btn-accent btn-sm" href="#/signup">Get more like this ${ICON.arrow}</a></div></div>` : ''}
           </div>
         </div>
       </section>
-      <div class="footer">SAT Prep · Not affiliated with the College Board.</div>
+
+      <section class="land-sec" id="l-unis">
+        <div class="land-head"><div class="land-eyebrow">Universities</div><h2>Enter your scores, see where you fit</h2>
+          <p>Add your SAT, IELTS, AP or national test result and every university is sorted into likely, target and reach, with the reason for each.</p></div>
+        <div class="lu-wrap">
+          <div class="lu-profile">
+            <div class="cap">Example scores</div>
+            <div class="lu-scores"><div><span>SAT</span><b class="tnum">${sample.sat}</b></div><div><span>IELTS</span><b class="tnum">${sample.ielts.toFixed(1)}</b></div><div><span>National test</span><b class="tnum">${sample.national}</b></div></div>
+            <ul class="lu-how"><li>${ICON.check}English minimums, SAT/ACT ranges and AP counts</li><li>${ICON.check}Uzbek rules: the SAT route, the national test (BMBA), IELTS B2 points</li><li>${ICON.check}Very selective schools stay a reach for everyone</li></ul>
+            <a class="btn btn-accent" href="#/signup">Check my universities ${ICON.arrow}</a>
+          </div>
+          <div class="lu-grid">${uniTiles}</div>
+        </div>
+      </section>
+
+      <section class="land-sec" id="l-countries">
+        <div class="land-head"><div class="land-eyebrow">Exams by country</div><h2>Know what each country asks for</h2>
+          <p>Where you want to study decides which tests you need. The guide lists them for ${guide.length} countries, with the official sources.</p></div>
+        <div class="lc-grid">${countryTiles}</div>
+      </section>
+
+      <section class="land-sec land-journey">
+        <div class="lj-step"><span class="lj-num">1</span><b>SAT Prep</b><small>Where it started: the adaptive Digital SAT</small></div>
+        <span class="lj-arrow">${ICON.arrow}</span>
+        <div class="lj-step on"><span class="lj-num">2</span><b>Test Prep</b><small>Now: AP, CSCA, IELTS, TOEFL, Duolingo, ACT</small></div>
+        <span class="lj-arrow">${ICON.arrow}</span>
+        <div class="lj-step next"><span class="lj-num">3</span><b>College Prep</b><small>Next: applications, essays and scholarships</small></div>
+      </section>
+
+      <section class="land-cta">
+        ${landImg('turkey', LAND_PHOTOS.turkey[0], 'land-cta-bg')}
+        <div class="land-cta-in"><h2>Your university starts with one practice test</h2><p>Free to start. Your scores, mistakes and university list are saved in one place.</p>
+          <a class="btn btn-accent btn-lg" href="#/signup">Create a free account ${ICON.arrow}</a></div>
+      </section>
+
+      <footer class="land-foot"><div>SAT Prep · Not affiliated with the College Board, ETS, IELTS, Duolingo, ACT or the CSCA.</div>
+        <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons: ${credits.join(' · ')}.</p></details></footer>
     </div>`;
   }
   function authCard(inner) {
@@ -1795,6 +1919,7 @@ ${countries.length ? `<div class="field"><label>Countries abroad you are interes
     'p-goto': (el) => { practice.current = +el.dataset.i; renderPractice(); },
     'p-prev': () => { practice.current = Math.max(0, practice.current - 1); renderPractice(); },
     'p-next': () => { const p = practice; const nxt = p.checked.findIndex((c, i) => !c && i > p.current); p.current = nxt >= 0 ? nxt : Math.min(p.questions.length - 1, p.current + 1); renderPractice(); },
+    'land-go': (el) => { const t = document.getElementById(el.dataset.to); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); },
     'demo-choose': (el) => { demoPick = +el.dataset.i; clearInterval(ticker); ticker = null; renderLanding(); },
     'side-min': () => { const v = sideState(); v.min = !v.min; saveSide(v); document.querySelector('.app').classList.toggle('min', v.min); },
     'side-group': (el) => { const v = sideState(), k = 'g:' + el.dataset.g; v[k] = !v[k]; saveSide(v); el.parentElement.classList.toggle('closed', v[k]); },
