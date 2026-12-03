@@ -894,6 +894,7 @@
   function isCorrect(q, response) {
     if (response === null || response === undefined || response === '') return false;
     if (q.type === 'mcq') return response === q.answer;
+    if (Array.isArray(q.values) && q.values.length) return q.values.some((v) => U.gridCorrect(response, v));
     return U.gridCorrect(response, q.value);
   }
 

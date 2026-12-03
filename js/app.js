@@ -85,7 +85,7 @@
     rw: { title: 'Reading & Writing', meta: '54 questions · 64 min · 200–800' },
     math: { title: 'Math', meta: '44 questions · 70 min · 200–800' },
   };
-  const diffBadge = (d) => `<span class="heat ${d}" title="Difficulty"><i><span></span></i>${d[0].toUpperCase() + d.slice(1)}</span>`;
+  const diffBadge = (d) => !d ? '' : `<span class="heat ${d}" title="Difficulty"><i><span></span></i>${d[0].toUpperCase() + d.slice(1)}</span>`;
   function toast(msg) {
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
     setTimeout(() => t.remove(), 2600);
@@ -468,7 +468,7 @@
       <div class="page-head"><div><h1>Mistakes log</h1><p>Every question you got wrong comes back here until you get it right.</p></div>
         ${list.length ? `<button class="btn btn-accent" data-act="redo">Rework ${Math.min(10, list.length)} now ${ICON.arrow}</button>` : ''}</div>
       ${list.length ? `<div class="card"><table class="table"><thead><tr><th>Skill</th><th>Section</th><th>Difficulty</th></tr></thead><tbody>
-        ${list.slice(0, 60).map((m) => `<tr><td>${esc(skillName(m.q.skill))}</td><td class="muted">${secName(secOfSkill(m.q.skill))}</td><td>${diffBadge(m.q.difficulty || 'medium')}</td></tr>`).join('')}
+        ${list.slice(0, 60).map((m) => `<tr><td>${esc(m.q.skill ? skillName(m.q.skill) : 'Real practice test')}</td><td class="muted">${secName(m.q.section || secOfSkill(m.q.skill))}</td><td>${diffBadge(m.q.difficulty || 'medium')}</td></tr>`).join('')}
         </tbody></table>${list.length > 60 ? `<p class="small muted" style="margin:12px 0 0">and ${list.length - 60} more</p>` : ''}</div>`
       : `<div class="card empty">${ICON.check}<h3>No mistakes to rework</h3><p>Wrong answers from tests, drills and Hard Files will show up here.</p><a class="btn btn-accent" href="#/drills">Start a drill</a></div>`}`);
   }
@@ -515,8 +515,57 @@
           <p>Each section has two modules. Do well in Module 1 and Module 2 gets harder, which is the only way to reach 800. The full SAT is Reading &amp; Writing first, then Math, with a break in between.</p>
           <p>Math has a Desmos calculator and a reference sheet. Some Math questions need a typed answer: use a number, decimal or fraction like <b>3/4</b>.</p>
           <p style="margin:0">Keyboard: A–D to answer, ← / → to move, M to mark for review.</p></details>
-      </div>`);
+      </div>
+      ${realTestsHtml(!!ip)}`);
     document.querySelectorAll('.kind input').forEach((r) => r.addEventListener('change', () => { document.querySelectorAll('.kind').forEach((l) => l.classList.toggle('on', l.contains(r) && r.checked)); }));
+  }
+
+  // Real practice tests: fixed modules taken from real exams, grouped by collection (e.g. "September 2026").
+  function realTestsHtml(busy) {
+    const list = PracticeTests.list(); if (!list.length) return '';
+    const groups = {}; for (const t of list) (groups[t.collection] = groups[t.collection] || []).push(t);
+    return Object.entries(groups).map(([col, ts]) => `
+      <div class="page-head" style="margin-top:32px"><div><h2 style="margin:0">Real practice tests · ${esc(col)}</h2><p>Real exam modules, exactly as given. Scored as correct answers out of the total.</p></div></div>
+      <div class="grid g2" style="max-width:980px">${ts.map((t) => {
+        const ns = PracticeTests.moduleNumbers(t);
+        const qn = ns.reduce((a, n) => a + t.modules[n].q.length, 0), min = ns.reduce((a, n) => a + t.modules[n].min, 0);
+        return `<div class="card stack">
+          <div class="row"><span class="badge">${t.section === 'math' ? 'Math' : 'Reading &amp; Writing'}</span><span class="spacer"></span><span class="small muted">${ns.length} of ${t.of} modules</span></div>
+          <h3 style="margin:0">${esc(t.name)}</h3>
+          <div class="small muted">${ns.map((n) => `Module ${n}: ${esc(t.modules[n].name)}`).join('<br>')}</div>
+          <div class="small">${qn} questions · ${min} min</div>
+          <div class="row">${busy ? `<span class="small muted">Finish or discard the test in progress first.</span>`
+            : `<button class="btn btn-accent" data-act="start-real" data-key="${esc(t.key)}" data-timed="1">Start timed</button><button class="btn btn-ghost" data-act="start-real" data-key="${esc(t.key)}" data-timed="0">Untimed</button>`}</div>
+        </div>`;
+      }).join('')}</div>`).join('');
+  }
+  function startRealTest(key, timed) {
+    const t = PracticeTests.get(key); if (!t) return;
+    const u = Store.user(), order = PracticeTests.moduleNumbers(t), first = order[0];
+    u.inProgress = { id: U.uid(), startedAt: Date.now(), timed, kind: 'real', real: { key, order, name: t.name }, queue: [t.section], part: 0, section: t.section, results: [], module: first, route: null, phase: 'question', current: 0, lastTick: Date.now(), mods: { [first]: realModule(t, first, timed) } };
+    Store.save(); ui.navOpen = false; ui.elimMode = false; ui.calcOpen = false;
+    go('#/test');
+  }
+  function realModule(t, n, timed) {
+    const m = newModule(PracticeTests.questions(t, n), timed, t.section);
+    if (timed) m.remaining = t.modules[n].min * 60000;
+    m.name = t.modules[n].name; m.min = t.modules[n].min;
+    return m;
+  }
+  function finishRealTest() {
+    const u = Store.user(), s = u.inProgress, items = [], mods = [];
+    for (const k of s.real.order) {
+      const m = s.mods[k]; if (!m) continue; let c = 0;
+      m.questions.forEach((q, i) => {
+        const ok = QB.isCorrect(q, m.responses[i]); if (ok) c++;
+        items.push({ q, response: m.responses[i], correct: ok, module: k, section: s.section, qn: i + 1, marked: m.marked[i], spent: Math.round(m.spent[i] / 1000) });
+      });
+      mods.push({ module: k, name: m.name, correct: c, total: m.questions.length });
+    }
+    const att = { id: s.id, type: 'real', section: s.section, title: s.real.name, testKey: s.real.key, mods, date: Date.now(), timed: s.timed, correct: items.filter((x) => x.correct).length, total: items.length, duration: Math.round(items.reduce((a, it) => a + it.spent, 0)), items };
+    u.inProgress = null; Store.addAttempt(att);
+    ui.calcOpen = false;
+    go(`#/results/${att.id}`);
   }
 
   // ======================= Exam runner =======================
@@ -527,7 +576,7 @@
   const curMod = () => ip().mods[ip().module];
   const secOf = (s) => s.section || 'math';
   const cfgOf = (s) => Engine.SECTION_TEST[secOf(s)];
-  const modTitle = (s) => `Section ${(s.part || 0) + 1}, Module ${s.module}: ${secName(secOf(s))}`;
+  const modTitle = (s) => s.real ? `${esc(s.real.name)} · Module ${s.module}` : `Section ${(s.part || 0) + 1}, Module ${s.module}: ${secName(secOf(s))}`;
   function newModule(questions, timed, section = 'math') {
     const n = questions.length;
     return { questions, responses: Array(n).fill(null), marked: Array(n).fill(false), elim: {}, spent: Array(n).fill(0), remaining: timed ? Engine.SECTION_TEST[section].minutes * 60000 : null, endsAt: null, startedAt: Date.now() };
@@ -623,8 +672,10 @@
   }
   function renderBreak() {
     const s = ip(), cfg = cfgOf(s), between = s.breakKind === 'section';
-    const head = between ? `${secName(s.queue[s.part - 1])} complete` : 'Module 1 submitted';
-    const text = between
+    const prev = s.real ? s.real.order[s.real.order.indexOf(s.module) - 1] : 1;
+    const head = between ? `${secName(s.queue[s.part - 1])} complete` : `Module ${prev} submitted`;
+    const text = s.real ? `Next up: ${esc(curMod().name)}, ${curMod().questions.length} questions${s.timed ? ` and a ${curMod().min}-minute timer that starts when you begin` : ''}.`
+      : between
       ? `Take a short break. Next up: ${secName(secOf(s))}, 2 modules of ${cfg.perModule} questions${s.timed ? `, ${cfg.minutes} minutes each` : ''}.`
       : `Your Module 2 is based on how you did in Module 1. It has ${cfg.perModule} questions${s.timed ? ` and a ${cfg.minutes}-minute timer that starts when you begin` : ''}.`;
     $app.innerHTML = `<div class="exam"><div class="exam-top"><div class="title">${head}</div><div></div><div></div></div>
@@ -632,7 +683,7 @@
         <span class="icon-circle orange" style="margin:0 auto;width:72px;height:72px">${ICON.check}</span>
         <h1>${head}</h1>
         <p class="muted">${text}</p>
-        <div><button class="btn btn-accent" data-act="start-m2">${between ? `Start ${secName(secOf(s))}` : 'Start Module 2'}</button></div>
+        <div><button class="btn btn-accent" data-act="start-m2">${between ? `Start ${secName(secOf(s))}` : `Start Module ${s.module}`}</button></div>
       </div></div></div>`;
   }
   function startTicker() {
@@ -659,6 +710,13 @@
   function submitModule(timeUp) {
     trackTime();
     const s = ip(), m = curMod();
+    if (s.real) {
+      const next = s.real.order[s.real.order.indexOf(s.module) + 1];
+      if (next === undefined) return finishRealTest();
+      s.mods[next] = realModule(PracticeTests.get(s.real.key), next, s.timed);
+      s.module = next; s.current = 0; s.phase = 'break'; s.breakKind = 'module'; ui.navOpen = false; ui.elimMode = false;
+      Store.save(); return renderExam();
+    }
     const correct = m.questions.filter((q, i) => QB.isCorrect(q, m.responses[i])).length;
     if (s.module === 1) {
       const sec = secOf(s);
@@ -792,7 +850,7 @@
     $app.innerHTML = shell(route().parts[0] === 'hard' ? 'hard' : p.kind === 'redo' ? 'mistakes' : p.title === 'Warm-up' ? '' : 'drills', `
       <div class="page-head"><div><h1>${esc(p.title)}</h1>
         <p>${done}/${p.questions.length} answered · ${correctN} correct</p></div>
-        <div class="row">${secOfSkill(q.skill) === 'math' ? `<button class="btn btn-ghost btn-sm" data-act="reference">${ICON.ref.replace('<svg', '<svg width="16" height="16"')} Reference</button>
+        <div class="row">${(q.section || secOfSkill(q.skill)) === 'math' ? `<button class="btn btn-ghost btn-sm" data-act="reference">${ICON.ref.replace('<svg', '<svg width="16" height="16"')} Reference</button>
         <button class="btn btn-ghost btn-sm ${ui.calcOpen ? 'on' : ''}" data-act="calc">${ICON.calc.replace('<svg', '<svg width="16" height="16"')} ${ui.calcOpen ? 'Hide calculator' : 'Calculator'}</button>` : ''}
         <a class="btn btn-ghost btn-sm" href="${p.backHref}">Exit</a></div></div>
       <div class="card" style="margin-bottom:16px"><div class="progress-dots">${p.questions.map((qq, i) => {
@@ -958,7 +1016,7 @@
   const resultsTabs = (on) => `<div class="tabs">${[['results', 'My results'], ['leaderboard', 'Leaderboard']].map(([k, l]) => `<a class="tab ${on === k ? 'active' : ''}" style="text-decoration:none" href="#/${k}">${l}</a>`).join('')}</div>`;
   function renderResults(filter) {
     const u = Store.user();
-    const list = u.attempts.filter((a) => filter === 'all' || (filter === 'tests' ? a.type === 'test' : a.type === 'drill'));
+    const list = u.attempts.filter((a) => filter === 'all' || (filter === 'tests' ? a.type === 'test' || a.type === 'real' : a.type === 'drill'));
     const weak = Engine.weakSkills(u).slice(0, 5);
     $app.innerHTML = shell('results', `
       <div class="page-head"><div><h1>Results</h1></div></div>
@@ -980,25 +1038,30 @@
     const u = Store.user(), a = Store.attempt(id);
     if (!a) return go('#/results');
     const ds = Engine.domainStats(a.items);
-    const skill = {}; for (const it of a.items) { const s = (skill[it.q.skill] = skill[it.q.skill] || { c: 0, t: 0 }); s.t++; if (it.correct) s.c++; }
+    const skill = {}; for (const it of a.items) { if (!QB.skillById[it.q.skill]) continue; const s = (skill[it.q.skill] = skill[it.q.skill] || { c: 0, t: 0 }); s.t++; if (it.correct) s.c++; }
     const weakHere = Object.entries(skill).filter(([, v]) => v.c < v.t).sort((x, y) => x[1].c / x[1].t - y[1].c / y[1].t).slice(0, 3);
     const filter = route().params.get('show') || 'all';
     const items = a.items.map((it, i) => ({ ...it, n: i })).filter((it) => it.q.stem && (filter === 'all' || (filter === 'wrong' ? !it.correct : it.marked)));
     const slimOnly = !a.items.some((it) => it.q.stem);
-    const isTest = a.type === 'test';
+    const isTest = a.type === 'test' || a.type === 'real', isReal = a.type === 'real';
     $app.innerHTML = shell('results', `
       <div class="page-head"><div><h1>${esc(a.title)}</h1><p>${U.fmtDate(a.date)}</p></div>
         <div class="row"><a class="btn btn-ghost" href="#/results">All results</a>${isTest ? `<a class="btn btn-accent" href="#/tests">New test</a>` : `<a class="btn btn-accent" href="#/drills">New drill</a>`}</div></div>
       <div class="grid g2" style="align-items:stretch">
         <div class="card score-hero">
-          ${isTest && a.section === 'full' ? `<div><div class="score-big">${a.score}</div><div class="score-range">Estimated total · 400–1600</div></div>
+          ${isReal ? `<div><div class="score-big">${a.correct}/${a.total}</div><div class="score-range">Correct · ${pct(a.correct, a.total)}% · real practice test</div></div>
+            <div class="stack small">${(a.mods || []).map((m) => `<div><b>${esc(m.name)}</b>: ${m.correct}/${m.total}</div>`).join('')}<div class="muted">${secName(a.section)} · ${a.timed ? 'Timed' : 'Untimed'} · ${U.fmtTime(a.duration)} total</div></div>`
+          : isTest && a.section === 'full' ? `<div><div class="score-big">${a.score}</div><div class="score-range">Estimated total · 400–1600</div></div>
             <div class="stack small">${a.parts.map((p) => `<div><b>${secName(p.section)}: ${p.score}</b> <span class="muted">· ${p.correct}/${p.total} correct · ${p.route === 'hard' ? 'harder' : 'easier'} Module 2</span></div>`).join('')}<div class="muted">${a.timed ? 'Timed' : 'Untimed'} · ${U.fmtTime(a.duration)} total</div></div>`
           : isTest ? `<div><div class="score-big">${a.score}</div><div class="score-range">Estimated ${secName(a.section || 'math')} score · 200–800</div></div>
             <div class="stack small"><div><b>${a.correct}/${a.total}</b> correct</div><div>Module 1: <b>${a.m1Correct}/${a.total / 2}</b></div><div>Module 2 (${a.route === 'hard' ? 'harder' : 'easier'}): <b>${a.m2Correct}/${a.total / 2}</b></div><div class="muted">${a.timed ? 'Timed' : 'Untimed'} · ${U.fmtTime(a.duration)} total</div></div>`
           : `<div><div class="score-big">${pct(a.correct, a.total)}%</div><div class="score-range">${a.correct} of ${a.total} correct · ${U.fmtTime(a.duration)}</div></div>`}
         </div>
-        <div class="card"><h3>By domain</h3><table class="table"><tbody>${QB.DOMAINS.filter((d) => ds[d.id].total).map((d) => `<tr><td>${d.name}</td>
-          <td style="width:45%"><div class="meter"><span style="width:${pct(ds[d.id].correct, ds[d.id].total)}%"></span></div></td><td class="num tnum">${ds[d.id].correct}/${ds[d.id].total}</td></tr>`).join('')}</tbody></table></div>
+        ${isReal ? (() => { const om = a.items.filter((it) => it.response === null || it.response === '').length; return `<div class="card"><h3>Summary</h3><table class="table"><tbody>
+          <tr><td>Correct</td><td class="num tnum">${a.correct}</td></tr><tr><td>Incorrect</td><td class="num tnum">${a.total - a.correct - om}</td></tr><tr><td>Omitted</td><td class="num tnum">${om}</td></tr>
+          <tr><td>Marked for review</td><td class="num tnum">${a.items.filter((it) => it.marked).length}</td></tr></tbody></table></div>`; })()
+        : `<div class="card"><h3>By domain</h3><table class="table"><tbody>${QB.DOMAINS.filter((d) => ds[d.id].total).map((d) => `<tr><td>${d.name}</td>
+          <td style="width:45%"><div class="meter"><span style="width:${pct(ds[d.id].correct, ds[d.id].total)}%"></span></div></td><td class="num tnum">${ds[d.id].correct}/${ds[d.id].total}</td></tr>`).join('')}</tbody></table></div>`}
       </div>
       ${weakHere.length ? `<div class="card" style="margin-top:16px"><h3>Weak topics in this attempt · next steps</h3><div class="grid g3">${weakHere.map(([sid, v]) => {
         const f = Engine.suggestFile(u, sid);
@@ -1031,7 +1094,7 @@
     return `<details class="review-item"><summary>
       <span class="status-ico ${it.correct ? 'ok' : answered ? 'no' : 'skip'}" aria-label="${it.correct ? 'Correct' : answered ? 'Incorrect' : 'Omitted'}">${it.correct ? '✓' : answered ? '✕' : '–'}</span>
       <b>${isTest ? `M${it.module} · Q${it.qn || it.n % 22 + 1}` : `Q${it.n + 1}`}</b>
-      <span class="small muted">${esc(skillName(q.skill))}</span><span class="spacer"></span>
+      <span class="small muted">${esc(q.skill ? skillName(q.skill) : '')}</span><span class="spacer"></span>
       ${it.marked ? `<span class="badge">Marked</span>` : ''}${diffBadge(q.difficulty)}
       <span class="small tnum">You: <b>${yours}</b> · Correct: <b>${right}</b></span>
     </summary><div class="body">
@@ -1557,6 +1620,7 @@
     'close-modal': closeModal,
     'close-modal-back': (el, e) => { if (e.target === el) closeModal(); },
     reference: referenceSheet,
+    'start-real': (el) => startRealTest(el.dataset.key, el.dataset.timed === '1'),
     'start-test': () => startTest(document.getElementById('timedChk').checked, (document.querySelector('.kind input:checked') || {}).value || 'full'),
     'set-plan': planModal,
     'save-plan': () => { const u = Store.user(); u.testDate = document.getElementById('planDate').value || null; u.targetScore = +document.getElementById('planGoal').value || null; Store.save(); closeModal(); render(); },

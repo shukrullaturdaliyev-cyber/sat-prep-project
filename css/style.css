@@ -744,3 +744,14 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
 .stu-id { flex: 1; min-width: 240px; }
 .stu-id h1 { font-size: 1.4rem; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .stu-id p { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+
+/* Real practice tests: LaTeX tables and figures */
+.tex-center { text-align: center; margin: 12px 0; }
+.tex-center > .tex-table { margin: 0 auto; }
+.tex-table { border-collapse: collapse; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.tex-table th, .tex-table td { border: 1px solid var(--line); padding: 6px 16px; text-align: center; }
+.tex-table th { font-weight: 600; background: var(--panel-2, transparent); }
+.tex-fig { max-width: min(100%, 460px); height: auto; display: block; margin: 8px auto; background: #fff; border-radius: 8px; }
+.choice .content .tex-table { margin: 0; }
+.stem .tex[data-d="1"] { margin: 10px 0; text-align: center; overflow-x: auto; }
+.stem .passage img { max-width: 100%; height: auto; }
