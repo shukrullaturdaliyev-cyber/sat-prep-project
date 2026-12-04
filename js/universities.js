@@ -53,10 +53,11 @@
       if (p.national >= u.nationalTestMin) say(true, `National test ${p.national}/189 is above the published minimum ${u.nationalTestMin} (each program's real cut-off is higher)`);
       else if (level !== 1) mins.push([false, `National test ${p.national}/189 is below the published minimum ${u.nationalTestMin}`]);
     } else if (has(u.nationalTestMin) && level === null) say(null, 'Admission is by the national test (BMBA): add your score');
-    for (const [ok, t] of mins) say(ok, t);
     if (mins.length) {
-      const allMet = mins.every(([ok]) => ok);
-      level = allMet ? (level === null ? 1 : level) : -1;
+      // Abroad, an SAT minimum, an ACT minimum and an AP rule are usually alternative ways in: meeting one is enough.
+      const anyMet = mins.some(([ok]) => ok), pass = uz ? mins.every(([ok]) => ok) : anyMet;
+      for (const [ok, t] of mins) { if (!uz && anyMet && !ok) say(null, `Alternative route: ${t}`); else say(ok, t); }
+      level = pass ? (level === null ? 1 : level) : -1;
     }
     const testsGiven = has(p.sat) || has(p.act);
     if (level === null && u.testPolicy === 'required') {
