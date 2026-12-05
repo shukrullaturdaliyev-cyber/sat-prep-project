@@ -8,23 +8,11 @@
   const has = (v) => typeof v === 'number' && !Number.isNaN(v);
   const LABEL = { likely: 'Likely', target: 'Target', reach: 'Reach', far: 'Not a match yet', open: 'Check requirements' };
 
-  // p = { sat, act, ielts, toefl, duolingo, ap5, ap4 } (numbers or null)
+  // p = { sat, act, ap5, ap4, national } (numbers or null). Language tests are not part of the match.
   // Returns { fit, reasons: [{ ok: true|false|null, text }] }.
   function match(u, p) {
     const reasons = [];
     const say = (ok, text) => reasons.push({ ok, text });
-
-    // ---- English: any one accepted test at or above the minimum is enough ----
-    const engReq = [['IELTS', u.ielts, p.ielts], ['TOEFL', u.toefl, p.toefl], ['Duolingo', u.duolingo, p.duolingo]].filter(([, min]) => has(min));
-    let english = null; // null: nothing to check
-    if (engReq.length) {
-      const given = engReq.filter(([, , mine]) => has(mine));
-      const passed = given.filter(([, min, mine]) => mine >= min);
-      const need = engReq.map(([n, min]) => `${n} ${min}`).join(' / ');
-      if (passed.length) { english = true; say(true, `${passed[0][0]} ${passed[0][2]} meets the minimum ${passed[0][1]}`); }
-      else if (given.length) { english = false; say(false, `Needs ${need}; you have ${given.map(([n, , m]) => `${n} ${m}`).join(', ')}`); }
-      else say(null, `Add an English score: needs ${need}`);
-    }
 
     // ---- Academic: SAT/ACT middle 50% first, then stated minimums ----
     let level = null; // 2 above range, 1 in range, 0 a bit below, -1 well below or under a minimum
@@ -48,7 +36,6 @@
       const k = (p.ap5 || 0) + (u.ap.score <= 4 ? p.ap4 || 0 : 0);
       mins.push(k >= u.ap.count ? [true, `You have ${k} AP score${k === 1 ? '' : 's'} of ${u.ap.score}+ (they ask for ${u.ap.count})`] : [false, `They ask for ${u.ap.count} AP exams at ${u.ap.score}; you have ${k}`]);
     }
-    if (uz && u.type === 'state' && has(p.ielts) && p.ielts >= 5.5) say(true, `IELTS ${p.ielts} (B2 or higher) gives the maximum score in the national test's foreign-language block`);
     if (has(u.nationalTestMin) && has(p.national)) {
       if (p.national >= u.nationalTestMin) say(true, `National test ${p.national}/189 is above the published minimum ${u.nationalTestMin} (each program's real cut-off is higher)`);
       else if (level !== 1) mins.push([false, `National test ${p.national}/189 is below the published minimum ${u.nationalTestMin}`]);
@@ -68,9 +55,8 @@
     // ---- Decide ----
     let fit;
     if (level === -1) fit = 'far';
-    else if (level === null) fit = english === true && !reasons.some((r) => r.ok === false) ? 'target' : 'open';
+    else if (level === null) fit = 'open';
     else fit = level === 2 ? 'likely' : level === 1 ? 'target' : 'reach';
-    if (english === false && fit !== 'far') fit = 'reach';
     // Very selective universities are a reach for everyone; selective ones are at best a target.
     if (has(u.acceptance) && (fit === 'likely' || fit === 'target')) {
       if (u.acceptance < 15) { say(null, `Only ${u.acceptance}% of applicants get in, so it is a reach for everyone`); fit = 'reach'; }

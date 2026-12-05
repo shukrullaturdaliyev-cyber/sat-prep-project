@@ -103,7 +103,7 @@
 
   global.PracticeTests = { add, get, list: () => tests.slice(), moduleNumbers, questions };
 
-  // ---------------- Exams for studying abroad (AP, CSCA, English tests...) ----------------
+  // ---------------- Exams for studying abroad (AP, CSCA, ACT) ----------------
   // Each entry: { id, family, name, summary, format: [], scoring, when?, url }. Practice sets point at it with "exam": id.
   const exams = [], families = [];
   let guide = [];

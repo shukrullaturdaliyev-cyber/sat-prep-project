@@ -213,7 +213,8 @@
     italy: ['Politecnico di Milano', 'PoliMi_main_building.jpg', 'Pasafr, CC BY-SA 4.0'],
     malaysia: ['Universiti Malaya', 'Universiti_Malaya_KL_gate.jpg', '*angys*, CC BY-SA 4.0'],
   };
-  const LAND_UNIS = ['wiut', 'inha', 'cau', 'ttpu', 'nuuz', 'samsu']; // each has img/landing/<id>.jpg
+  // [university id, landing photo key]: abroad ones reuse the country photos above; Uzbek ones have img/landing/<id>.jpg.
+  const LAND_UNIS = [['mit', 'usa'], ['oxford', 'uk'], ['utokyo', 'japan'], ['bogazici', 'turkey'], ['nuuz', 'nuuz'], ['ttpu', 'ttpu']];
   const LAND_COUNTRY = { USA: 'usa', UK: 'uk', Canada: 'canada', China: 'china', 'South Korea': 'korea', Japan: 'japan', Turkey: 'turkey', Italy: 'italy', Malaysia: 'malaysia' };
   const landImg = (key, alt, cls = '') => `<img class="${cls}" src="img/landing/${key}.jpg" alt="${esc(alt)}" loading="lazy" onerror="this.style.visibility='hidden'">`;
 
@@ -230,23 +231,23 @@
     const satReal = sets.filter((t) => !t.exam);
     const short = (e) => e.name.replace(/^AP |^CSCA /, '').replace(': Algebra-Based', '').replace('Professional ', '');
     const guide = Exams.guide(), unis = Unis.list();
-    const sample = { sat: 1450, ielts: 7, national: 150 };
+    const sample = { sat: 1480, ap5: 3, ap4: 1, national: 160 };
 
     const families = [
       { k: 'usa', tag: 'Digital SAT', title: 'Adaptive SAT, scored 400–1600', text: 'Full tests with two adaptive modules per section, a timer and Desmos, plus drills for every skill.',
         chips: ['Reading & Writing', 'Math', `${satReal.length} real exam${satReal.length === 1 ? '' : 's'}`, 'Hard Files'], n: null, cta: 'Start the SAT' },
-      { k: 'canada', tag: 'AP', title: `${byFamily('AP').length} AP subjects`, text: 'Exam-style multiple choice for the subjects students take for credit and stronger applications abroad.',
+      { k: 'uk', tag: 'AP', title: `${byFamily('AP').length} AP subjects`, text: 'Exam-style multiple choice for the subjects students take for credit and stronger applications abroad.',
         chips: byFamily('AP').map(short), n: famQs('AP') },
       { k: 'china', tag: 'CSCA', title: 'China’s test for international students', text: 'Practice for the CSCA that Chinese universities and CSC scholarships ask for.',
         chips: byFamily('CSCA').map(short), n: famQs('CSCA') },
-      { k: 'uk', tag: 'English tests', title: 'IELTS, TOEFL, Duolingo and ACT', text: 'The reading and grammar sections, timed like the real test, with the score each university asks for.',
-        chips: byFamily('English tests').map((e) => e.name.replace(' English Test', '')), n: famQs('English tests') },
+      { k: 'canada', tag: 'ACT', title: 'The other US admission test', text: 'Many universities accept the ACT in place of the SAT. Practise its English section, timed and scored instantly.',
+        chips: ['English section', 'Scored 1–36', 'Accepted instead of the SAT'], n: famQs('ACT') },
     ];
-    const uniTiles = LAND_UNIS.map((id) => Unis.get(id)).filter(Boolean).map((u) => {
-      const m = Unis.match(u, sample), why = (m.reasons.find((r) => r.ok === true) || {}).text || '';
-      return `<div class="lu-card">${landImg(u.id, u.name + ' campus')}
+    const uniTiles = LAND_UNIS.map(([id, img]) => [Unis.get(id), img]).filter(([u]) => u).map(([u, img]) => {
+      const m = Unis.match(u, sample), r = m.reasons.find((x) => x.ok === true) || m.reasons.find((x) => x.ok === false), why = r ? (r.ok ? '✓ ' : '• ') + r.text : '';
+      return `<div class="lu-card">${landImg(img, u.name + ' campus')}
         <div class="lu-info"><span class="fit ${m.fit}">${Unis.LABEL[m.fit]}</span><b>${esc(u.short || u.name)}</b><span>${esc(u.city)} · ${esc(u.type)}</span>
-        ${why ? `<small>✓ ${esc(why.split(':')[0])}</small>` : ''}</div></div>`;
+        ${why ? `<small>${esc(why.split(':')[0])}</small>` : ''}</div></div>`;
     }).join('');
     const countryTiles = guide.filter((c) => LAND_COUNTRY[c.country]).map((c) => {
       const key = LAND_COUNTRY[c.country], tests = (c.exams || []).slice(0, 2).map((x) => x.split(' (')[0]);
@@ -256,7 +257,7 @@
     }).join('');
     const credits = [
       ...Object.entries(LAND_PHOTOS).map(([, [what, file, by]]) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(what)}</a> (${esc(by)})`),
-      ...LAND_UNIS.map((id) => Unis.get(id)).filter((u) => u && u.imagePage).map((u) => `<a href="${esc(u.imagePage)}" target="_blank" rel="noopener">${esc(u.short || u.name)}</a> (${esc(u.imageCredit || '')})`),
+      ...LAND_UNIS.filter(([id, img]) => id === img).map(([id]) => Unis.get(id)).filter((u) => u && u.imagePage).map((u) => `<a href="${esc(u.imagePage)}" target="_blank" rel="noopener">${esc(u.short || u.name)}</a> (${esc(u.imageCredit || '')})`),
     ];
     const stat = (n, l) => `<div><b class="tnum">${n}</b><span>${l}</span></div>`;
 
@@ -268,9 +269,9 @@
 
       <section class="land-hero">
         <div class="land-copy">
-          <div class="land-eyebrow">SAT · AP · CSCA · IELTS · TOEFL · Duolingo · ACT</div>
+          <div class="land-eyebrow">SAT · AP · CSCA · ACT</div>
           <h1>Every test between you and <span>your university</span></h1>
-          <p class="lead">Started as Digital SAT practice; now it prepares you for the AP, CSCA and English tests too, and shows which universities fit your scores.</p>
+          <p class="lead">Started as Digital SAT practice; now it prepares you for the AP, CSCA and ACT too, and shows which universities fit your scores.</p>
           <div class="land-ctas"><a class="btn btn-accent btn-lg" href="#/signup">Start practicing free ${ICON.arrow}</a>
             <button class="btn btn-ghost btn-lg" data-act="land-go" data-to="l-exams">See every exam</button></div>
           <ul class="land-points"><li>${ICON.check}Adaptive SAT on the 400–1600 scale</li><li>${ICON.check}${abroad.length} practice sets for exams abroad</li><li>${ICON.check}University matches from your scores</li></ul>
@@ -281,8 +282,8 @@
           <figure class="lp lp-c">${landImg('wiut', 'Westminster International University in Tashkent')}<figcaption>🇺🇿 WIUT, Tashkent</figcaption></figure>
           <figure class="lp lp-d">${landImg('japan', LAND_PHOTOS.japan[0])}<figcaption>🇯🇵 Tokyo</figcaption></figure>
           <div class="float-card fc-score"><div class="cap">Best score</div><div class="fc-big tnum">1480</div><div class="fc-row"><span>R&amp;W <b class="tnum">730</b></span><span>Math <b class="tnum">750</b></span></div></div>
-          <div class="float-card fc-tests"><span class="chip-ok">IELTS 7.5</span><span class="chip-ok">AP Calc BC 5</span><span class="chip-ok">TOEFL 104</span></div>
-          <div class="float-card fc-fit"><span class="fit target">Target</span><b>WIUT</b><small>IELTS 7.5 meets the minimum 6</small></div>
+          <div class="float-card fc-tests"><span class="chip-ok">AP Calc BC 5</span><span class="chip-ok">AP Physics 1 · 5</span><span class="chip-ok">ACT 33</span></div>
+          <div class="float-card fc-fit"><span class="fit target">Target</span><b>Boğaziçi University</b><small>SAT 1480 meets their minimum 1300</small></div>
         </div>
       </section>
 
@@ -331,12 +332,12 @@
 
       <section class="land-sec" id="l-unis">
         <div class="land-head"><div class="land-eyebrow">Universities</div><h2>Enter your scores, see where you fit</h2>
-          <p>Add your SAT, IELTS, AP or national test result and every university is sorted into likely, target and reach, with the reason for each.</p></div>
+          <p>Add your SAT, ACT, AP or national test result and every university is sorted into likely, target and reach, with the reason for each.</p></div>
         <div class="lu-wrap">
           <div class="lu-profile">
             <div class="cap">Example scores</div>
-            <div class="lu-scores"><div><span>SAT</span><b class="tnum">${sample.sat}</b></div><div><span>IELTS</span><b class="tnum">${sample.ielts.toFixed(1)}</b></div><div><span>National test</span><b class="tnum">${sample.national}</b></div></div>
-            <ul class="lu-how"><li>${ICON.check}English minimums, SAT/ACT ranges and AP counts</li><li>${ICON.check}Uzbek rules: the SAT route, the national test (BMBA), IELTS B2 points</li><li>${ICON.check}Very selective schools stay a reach for everyone</li></ul>
+            <div class="lu-scores"><div><span>SAT</span><b class="tnum">${sample.sat}</b></div><div><span>AP exams at 4–5</span><b class="tnum">${sample.ap5 + sample.ap4}</b></div><div><span>National test</span><b class="tnum">${sample.national}</b></div></div>
+            <ul class="lu-how"><li>${ICON.check}SAT/ACT ranges and minimums, and AP rules</li><li>${ICON.check}Uzbek rules: the SAT route and the national test (BMBA)</li><li>${ICON.check}Very selective schools stay a reach for everyone</li></ul>
             <a class="btn btn-accent" href="#/signup">Check my universities ${ICON.arrow}</a>
           </div>
           <div class="lu-grid">${uniTiles}</div>
@@ -352,7 +353,7 @@
       <section class="land-sec land-journey">
         <div class="lj-step"><span class="lj-num">1</span><b>SAT Prep</b><small>Where it started: the adaptive Digital SAT</small></div>
         <span class="lj-arrow">${ICON.arrow}</span>
-        <div class="lj-step on"><span class="lj-num">2</span><b>Test Prep</b><small>Now: AP, CSCA, IELTS, TOEFL, Duolingo, ACT</small></div>
+        <div class="lj-step on"><span class="lj-num">2</span><b>Test Prep</b><small>Now: AP, CSCA and ACT</small></div>
         <span class="lj-arrow">${ICON.arrow}</span>
         <div class="lj-step next"><span class="lj-num">3</span><b>College Prep</b><small>Next: applications, essays and scholarships</small></div>
       </section>
@@ -363,7 +364,7 @@
           <a class="btn btn-accent btn-lg" href="#/signup">Create a free account ${ICON.arrow}</a></div>
       </section>
 
-      <footer class="land-foot"><div>SAT Prep · Not affiliated with the College Board, ETS, IELTS, Duolingo, ACT or the CSCA.</div>
+      <footer class="land-foot"><div>SAT Prep · Not affiliated with the College Board, ACT or the CSCA.</div>
         <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons: ${credits.join(' · ')}.</p></details></footer>
     </div>`;
   }
@@ -532,7 +533,7 @@
       ['#/drills', 'target', 'Topic drills', 'Drill skills by topic'],
       ['#/hard', 'fire', 'Hard Files', 'The hardest questions by skill'],
       ['#/mistakes', 'alert', 'Mistakes log', miss.length ? `${miss.length} to rework` : 'Rework what you got wrong'],
-      ['#/exams', 'globe', 'Exams abroad', 'AP, CSCA, IELTS, TOEFL, ACT'],
+      ['#/exams', 'globe', 'Exams abroad', 'AP, CSCA, ACT'],
     ];
     const statCard = (ic, v, unit, l, sub, fill) => `<div class="stat-card"><span class="ic">${ICON[ic]}</span><div class="v tnum">${v}<small>${unit}</small></div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}${fill !== undefined ? `<div class="meter"><span style="width:${fill}%"></span></div>` : ''}</div>`;
     const secBar = (sec, cls) => { const b = sec === 'rw' ? s.bestRW : s.bestMath; return `<div class="sec-row"><div class="row" style="justify-content:space-between"><span class="row" style="gap:8px">${ICON[sec === 'rw' ? 'book' : 'calc']}${secName(sec)}</span><span class="tnum"><b>${b ?? '—'}</b><small>/800</small></span></div><div class="meter ${cls}"><span style="width:${b ? pct(b - 200, 600) : 0}%"></span></div></div>`; };
@@ -669,7 +670,7 @@
         </div>`;
       }).join('')}</div>`).join('');
   }
-  // ======================= Exams abroad (AP, CSCA, English tests...) =======================
+  // ======================= Exams abroad (AP, CSCA, ACT) =======================
   function setStats(u, key) {
     const done = u.attempts.filter((a) => a.type === 'real' && a.testKey === key);
     if (!done.length) return '';
@@ -695,7 +696,7 @@
     const u = Store.user(), busy = !!u.inProgress, fams = Exams.families();
     const list = Exams.list().filter((e) => filter === 'all' || e.family === filter);
     $app.innerHTML = shell('exams', `
-      <div class="page-head"><div><h1>Exams abroad</h1><p>AP, CSCA, IELTS, TOEFL, ACT and more: what each exam is, and original practice sets scored instantly.</p></div>
+      <div class="page-head"><div><h1>Exams abroad</h1><p>AP, CSCA and ACT: what each exam is, and original practice sets scored instantly.</p></div>
         <div class="row"><a class="btn btn-ghost" href="#/countries">${ICON.flag} Which exams do I need?</a></div></div>
       <div class="tabs">${[['all', 'All'], ...fams.map((f) => [f, f])].map(([k, l]) => `<a class="tab ${filter === k ? 'active' : ''}" style="text-decoration:none" href="#/exams?f=${encodeURIComponent(k)}">${esc(l)}</a>`).join('')}</div>
       ${list.length ? `<div class="grid g2" style="align-items:start">${list.map((e) => examCard(e, u, busy)).join('')}</div>` : `<div class="card empty">No exams here yet.</div>`}
@@ -718,7 +719,6 @@
   // ======================= Universities: scores in, suggestions out =======================
   const UNI_FIELDS = [
     ['sat', 'SAT', '400–1600', 400, 1600, 10], ['act', 'ACT', '1–36', 1, 36, 1],
-    ['ielts', 'IELTS', '0–9', 0, 9, 0.5], ['toefl', 'TOEFL iBT', '0–120', 0, 120, 1], ['duolingo', 'Duolingo', '10–160', 10, 160, 5],
     ['ap5', 'AP exams scored 5', 'how many', 0, 30, 1], ['ap4', 'AP exams scored 4', 'how many', 0, 30, 1],
     ['national', 'National test (BMBA)', '0–189', 0, 189, 0.1],
   ];
@@ -732,7 +732,7 @@
   function uniCard(x, m) {
     const chips = [
       Array.isArray(x.sat) ? `SAT ${x.sat[0]}–${x.sat[1]}` : x.satMin ? `SAT ${x.satMin}+` : '',
-      x.ielts ? `IELTS ${x.ielts}+` : '', x.acceptance != null ? `${x.acceptance}% admitted` : '', x.tuition || '',
+      x.acceptance != null ? `${x.acceptance}% admitted` : '', x.tuition || '',
     ].filter(Boolean);
     return `<div class="card uni-card">
       ${uniPhoto(x)}
@@ -776,7 +776,7 @@ ${countries.length ? `<div class="field"><label>Countries abroad you are interes
           : `<div class="card empty" style="margin-top:16px">No universities loaded for this view yet.</div>`}`;
     }
     $app.innerHTML = shell('universities', `
-      <div class="page-head"><div><h1>Universities</h1><p>Enter your SAT, IELTS and AP scores and see where you fit, abroad and in Uzbekistan.</p></div>
+      <div class="page-head"><div><h1>Universities</h1><p>Enter your SAT, ACT, AP or national test scores and see where you fit, abroad and in Uzbekistan.</p></div>
         <div class="row"><a class="btn btn-ghost" href="#/countries">${ICON.flag} Exams by country</a></div></div>
       ${p ? `<div class="tabs">${[['abroad', 'Abroad'], ['uz', 'Uzbekistan']].filter(([k]) => k === 'uz' || all.some((x) => !uz(x))).map(([k, l]) => `<a class="tab ${where === k ? 'active' : ''}" style="text-decoration:none" href="#/universities?in=${k}">${l} <span class="muted">${all.filter((x) => (k === 'uz' ? uz(x) : !uz(x))).length}</span></a>`).join('')}</div>` : ''}
       ${body}
