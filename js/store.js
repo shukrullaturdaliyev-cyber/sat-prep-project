@@ -14,7 +14,14 @@
   // Hashes of the owner's earlier passwords: a browser that saved one of them switches to the current account.
   const RETIRED_OWNER_HASHES = ['56065795ed2bdefb895239445bbcbdeecec75d4eea8e1151e00dad48ed8cfd80', '9aab1ff4cb14001376c5d76e00507a62301c3af509c32e7c37a20d599171eac7'];
   const defaultAdmin = () => ({ ...OWNER_ADMIN, mustChange: false });
-  function blank() { return { version: 2, users: {}, current: null, custom: [], admin: defaultAdmin() }; }
+  // A student account built into the site, so there is always a ready login in browser-only mode (salted hash only).
+  const BUILTIN_STUDENT = { name: 'Student', username: 'student', salt: 'd4a3f7326e87cf387518af0305a0419c', hash: '7c714cf3117281abde8ce5c4cee527eff08b5d2f09d6118231f22c517c973823' };
+  function withBuiltInStudent(d) {
+    const b = BUILTIN_STUDENT;
+    if (!d.users[b.username]) d.users[b.username] = { name: b.name, username: b.username, created: Date.now(), attempts: [], hardFiles: {}, inProgress: null, pass: { salt: b.salt, hash: b.hash }, logins: [] };
+    return d;
+  }
+  function blank() { return withBuiltInStudent({ version: 2, users: {}, current: null, custom: [], admin: defaultAdmin() }); }
   function migrate(src) {
     const d = Object.assign(blank(), src);
     // v1 had a plain-text admin PIN and no student passwords.
@@ -23,7 +30,7 @@
     if (!src.admin || !src.admin.hash || (src.admin.username === 'admin' && src.admin.mustChange) || RETIRED_OWNER_HASHES.includes(src.admin.hash)) d.admin = defaultAdmin();
     delete d.adminPin;
     d.version = 2;
-    return d;
+    return withBuiltInStudent(d);
   }
   function load() {
     try { const d = JSON.parse(localStorage.getItem(KEY)); return d && d.users ? migrate(d) : blank(); }
