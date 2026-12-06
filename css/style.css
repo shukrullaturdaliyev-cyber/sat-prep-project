@@ -1092,3 +1092,14 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
 /* The orbiting chips and star fade in once their motion has started, so they never flash at the corner on load. */
 .orb-chip { animation: chipIn .5s .35s both; }
 @keyframes chipIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Exams: home tiles, sample labels, data tables in passages ---------- */
+.start-card .ic.ex-tag { width: auto; min-width: 38px; padding: 0 10px; font-weight: 800; font-size: .82rem; letter-spacing: .04em; background: var(--brand-navy, #1f2272); color: #fff; }
+:root:not([data-theme="light"]) .start-card .ic.ex-tag { background: #2b2f8f; }
+.exam-tiles .start-card:first-child .ic.ex-tag { background: var(--accent); color: var(--accent-ink); }
+.badge.sample { display: inline-block; margin: 0 0 4px; background: var(--accent-soft); color: var(--accent-text); border: 0; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+.exam-set > div:first-child { display: flex; flex-direction: column; align-items: flex-start; }
+.passage table.data { border-collapse: collapse; margin: 10px 0 14px; font-size: .92rem; }
+.passage table.data th, .passage table.data td { border: 1px solid var(--line-2); padding: 6px 14px; text-align: center; }
+.passage table.data th { background: var(--surface-2); font-weight: 700; }
+.start-card .ic.ex-tag { align-self: flex-start; }

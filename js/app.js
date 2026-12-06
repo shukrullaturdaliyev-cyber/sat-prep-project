@@ -106,11 +106,12 @@
   // ======================= Shell: sidebar + top bar =======================
   const SIDE = [
     ['Overview', [['', 'Home', 'home'], ['results', 'Performance', 'chart'], ['leaderboard', 'Leaderboard', 'trophy']]],
+    ['Exams', [['#/tests', 'SAT', 'test'], ['#/exams?f=AP', 'AP', 'book'], ['#/exams?f=CSCA', 'CSCA', 'globe'], ['#/exams?f=ACT', 'ACT', 'calc']]],
     ['Practice', [['tests', 'Practice test', 'test'], ['drills', 'Topic drills', 'target'], ['hard', 'Hard Files', 'fire'], ['mistakes', 'Mistakes log', 'alert']]],
-    ['Study abroad', [['universities', 'Universities', 'cap'], ['exams', 'Exams abroad', 'globe'], ['countries', 'Exams by country', 'flag']]],
+    ['Study abroad', [['universities', 'Universities', 'cap'], ['countries', 'Exams by country', 'flag']]],
     ['Account', [['profile', 'Profile', 'user']]],
   ];
-  const PAGE_TITLE = { '': 'Home', learn: 'Practice', tests: 'Practice test', test: 'Practice test', drills: 'Topic drills', practice: 'Practice', hard: 'Hard Files', mistakes: 'Mistakes log', results: 'Performance', leaderboard: 'Leaderboard', profile: 'Profile', exams: 'Exams abroad', countries: 'Exams by country', universities: 'Universities' };
+  const PAGE_TITLE = { '': 'Home', learn: 'Practice', tests: 'Practice test', test: 'Practice test', drills: 'Topic drills', practice: 'Practice', hard: 'Hard Files', mistakes: 'Mistakes log', results: 'Performance', leaderboard: 'Leaderboard', profile: 'Profile', exams: 'Exams abroad', '#/exams?f=AP': 'AP exams', '#/exams?f=CSCA': 'CSCA exams', '#/exams?f=ACT': 'ACT', countries: 'Exams by country', universities: 'Universities' };
   const NAV_GROUP = { learn: 'tests', practice: 'drills' };
   const BRAND = `SAT <b>Prep</b>`;
   const sideState = () => { try { return JSON.parse(localStorage.getItem('satprep.side') || '{}'); } catch (e) { return {}; } };
@@ -615,7 +616,14 @@
       ['#/drills', 'target', 'Topic drills', 'Drill skills by topic'],
       ['#/hard', 'fire', 'Hard Files', 'The hardest questions by skill'],
       ['#/mistakes', 'alert', 'Mistakes log', miss.length ? `${miss.length} to rework` : 'Rework what you got wrong'],
-      ['#/exams', 'globe', 'Exams abroad', 'AP, CSCA, ACT'],
+    ];
+    const famSets = (f) => Exams.list().filter((e) => e.family === f).reduce((n, e) => n + Exams.sets(e.id).length, 0);
+    const famN = (f) => Exams.list().filter((e) => e.family === f).length;
+    const examTiles = [
+      ['#/tests', 'SAT', 'Digital SAT', `Full adaptive tests · ${PracticeTests.list().filter((t) => !t.exam).length} real exams`],
+      ['#/exams?f=AP', 'AP', 'AP', `${famN('AP')} subjects · ${famSets('AP')} sample exams`],
+      ['#/exams?f=CSCA', 'CSCA', 'CSCA', `${famN('CSCA')} subjects · ${famSets('CSCA')} sample exams`],
+      ['#/exams?f=ACT', 'ACT', 'ACT', `English, Math, Reading, Science · ${famSets('ACT')} samples`],
     ];
     const statCard = (ic, v, unit, l, sub, fill) => `<div class="stat-card"><span class="ic">${ICON[ic]}</span><div class="v tnum">${v}<small>${unit}</small></div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}${fill !== undefined ? `<div class="meter"><span style="width:${fill}%"></span></div>` : ''}</div>`;
     const secBar = (sec, cls) => { const b = sec === 'rw' ? s.bestRW : s.bestMath; return `<div class="sec-row"><div class="row" style="justify-content:space-between"><span class="row" style="gap:8px">${ICON[sec === 'rw' ? 'book' : 'calc']}${secName(sec)}</span><span class="tnum"><b>${b ?? '—'}</b><small>/800</small></span></div><div class="meter ${cls}"><span style="width:${b ? pct(b - 200, 600) : 0}%"></span></div></div>`; };
@@ -634,6 +642,8 @@
     $app.innerHTML = shell('', `
       <div class="hello"><div><p>Hello, ${esc(u.name.split(' ')[0])}!</p><h1>What would you like to learn today?</h1></div>
         <div class="row"><label class="toggle"><span>Easy mode</span><input type="checkbox" id="easyChk" ${easy ? 'checked' : ''}><i></i></label></div></div>
+      ${lab('Your exams')}
+      <div class="start-grid exam-tiles">${examTiles.map(([h, tag, t, d]) => `<a class="start-card" href="${h}"><span class="ic ex-tag">${tag}</span>${ICON.chevR}<b>${t}</b><span>${d}</span></a>`).join('')}</div>
       ${easy ? '' : `${lab('Start studying')}
       <div class="start-grid">${start.map(([h, ic, t, d]) => `<a class="start-card" href="${h}"><span class="ic">${ICON[ic]}</span>${ICON.chevR}<b>${t}</b><span>${d}</span></a>`).join('')}</div>`}
       ${lab('Your progress')}
@@ -769,7 +779,7 @@
         <ul class="exam-facts">${(e.format || []).map((f) => `<li>${esc(f)}</li>`).join('')}${e.scoring ? `<li><b>Scoring:</b> ${esc(e.scoring)}</li>` : ''}${e.when ? `<li><b>When:</b> ${esc(e.when)}</li>` : ''}</ul>
       </details>
       ${sets.length ? sets.map((t) => { const ns = PracticeTests.moduleNumbers(t), qn = ns.reduce((a, n) => a + t.modules[n].q.length, 0), min = ns.reduce((a, n) => a + t.modules[n].min, 0);
-        return `<div class="exam-set"><div><b>${esc(t.name)}</b><div class="small muted">${qn} questions · ${min} min ${setStats(u, t.key)}</div></div>
+        return `<div class="exam-set"><div><span class="badge sample">Sample exam</span><b>${esc(t.name.replace(/ · (Practice Set 1|Sample Exam)$/, ''))}</b><div class="small muted">${qn} questions · ${min} min ${setStats(u, t.key)}</div></div>
           <div class="row">${busy ? `<span class="small muted">Finish the test in progress first</span>` : `<button class="btn btn-accent btn-sm" data-act="start-real" data-key="${esc(t.key)}" data-timed="1">Start timed</button><button class="btn btn-ghost btn-sm" data-act="start-real" data-key="${esc(t.key)}" data-timed="0">Untimed</button>`}</div></div>`; }).join('')
         : `<div class="small muted">Practice set coming soon. Use the official page for sample questions.</div>`}
     </div>`;
@@ -777,8 +787,14 @@
   function renderExams(filter) {
     const u = Store.user(), busy = !!u.inProgress, fams = Exams.families();
     const list = Exams.list().filter((e) => filter === 'all' || e.family === filter);
-    $app.innerHTML = shell('exams', `
-      <div class="page-head"><div><h1>Exams abroad</h1><p>AP, CSCA and ACT: what each exam is, and original practice sets scored instantly.</p></div>
+    const FAM_INTRO = {
+      AP: ['AP exams', 'College Board Advanced Placement subjects. Each one has a short sample exam, scored instantly.'],
+      CSCA: ['CSCA exams', 'China’s admission test for international students. Each subject has a short sample exam, scored instantly.'],
+      ACT: ['ACT', 'The US admission test many universities accept instead of the SAT. One short sample exam for each section.'],
+    };
+    const [title, intro] = FAM_INTRO[filter] || ['Exams abroad', 'AP, CSCA and ACT: what each exam is, and short sample exams scored instantly.'];
+    $app.innerHTML = shell(FAM_INTRO[filter] ? '#/exams?f=' + filter : 'exams', `
+      <div class="page-head"><div><h1>${title}</h1><p>${intro}</p></div>
         <div class="row"><a class="btn btn-ghost" href="#/countries">${ICON.flag} Which exams do I need?</a></div></div>
       <div class="tabs">${[['all', 'All'], ...fams.map((f) => [f, f])].map(([k, l]) => `<a class="tab ${filter === k ? 'active' : ''}" style="text-decoration:none" href="#/exams?f=${encodeURIComponent(k)}">${esc(l)}</a>`).join('')}</div>
       ${list.length ? `<div class="grid g2" style="align-items:start">${list.map((e) => examCard(e, u, busy)).join('')}</div>` : `<div class="card empty">No exams here yet.</div>`}
@@ -1382,7 +1398,7 @@ ${countries.length ? `<div class="field"><label>Countries abroad you are interes
     const isTest = a.type === 'test' || a.type === 'real', isReal = a.type === 'real';
     $app.innerHTML = shell('results', `
       <div class="page-head"><div><h1>${esc(a.title)}</h1><p>${U.fmtDate(a.date)}</p></div>
-        <div class="row"><a class="btn btn-ghost" href="#/results">All results</a>${isTest ? `<a class="btn btn-accent" href="${a.exam ? '#/exams' : '#/tests'}">New test</a>` : `<a class="btn btn-accent" href="#/drills">New drill</a>`}</div></div>
+        <div class="row"><a class="btn btn-ghost" href="#/results">All results</a>${isTest ? `<a class="btn btn-accent" href="${a.exam ? '#/exams?f=' + encodeURIComponent((Exams.get(a.exam) || {}).family || '') : '#/tests'}">New test</a>` : `<a class="btn btn-accent" href="#/drills">New drill</a>`}</div></div>
       <div class="grid g2" style="align-items:stretch">
         <div class="card score-hero">
           ${isReal ? `<div><div class="score-big">${a.correct}/${a.total}</div><div class="score-range">Correct · ${pct(a.correct, a.total)}% · ${a.exam ? 'practice set' : 'real practice test'}</div></div>
