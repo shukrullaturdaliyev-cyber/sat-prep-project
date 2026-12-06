@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "sat-prep", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8765"], "port": 8765 },
+    { "name": "sat-server", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "cd server && make && ./sat-server --port 8080"], "port": 8080 }
+  ]
+}
