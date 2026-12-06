@@ -83,12 +83,21 @@
   const get = (key) => tests.find((t) => t.key === key);
   const moduleNumbers = (t) => Object.keys(t.modules).map(Number).sort((a, b) => a - b);
 
+  // The worked solution for one question, from explanations.js. In a LaTeX set it goes through the
+  // same renderer as the stems so `$...$` is typeset; figures are not expected inside a solution.
+  const NO_EXPLANATION = 'A worked solution for this question has not been written yet.';
+  function explain(t, n, qn, math) {
+    const raw = global.Explanations ? global.Explanations.get(t.key, n, qn) : null;
+    if (!raw) return NO_EXPLANATION;
+    return math ? toHtml(raw, []) : raw;
+  }
+
   // One supplied question -> the runtime question shape the exam runner and results pages use.
   function question(t, n, i) {
     const [type, stem, choices, answer, extra] = t.modules[n].q[i];
     const math = t.tex, figs = Array.isArray(extra) ? extra : [];
     const html = (s) => (math ? toHtml(s, figs) : s);
-    const base = { id: `real:${t.key}:${n}:${i + 1}`, source: 'real', section: t.section, domain: '', skill: '', difficulty: '', explanation: 'No explanation is available for this real test question.' };
+    const base = { id: `real:${t.key}:${n}:${i + 1}`, source: 'real', section: t.section, domain: '', skill: '', difficulty: '', explanation: explain(t, n, i + 1, math) };
     const stemHtml = math ? toHtml(stem, figs) : `${extra ? `<div class="passage">${extra}</div>` : ''}<p class="prompt">${stem}</p>`;
     if (type === 'mc') {
       const idx = 'ABCD'.indexOf(String(answer).trim().toUpperCase());

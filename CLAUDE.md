@@ -36,7 +36,7 @@ falls back to browser mode. The pages are the same in both modes.
 
 ## 4. Files
 ```
-index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=26)
+index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=27)
 css/style.css         all styles (light/dark tokens on :root and [data-theme]; brand background vars
                       --brand-bg / --brand-side; landing (.land*) is always dark navy)
 js/util.js            helpers: U.escapeHtml, U.fmtDate, U.makePassword / U.checkPassword (salt + 2000x SHA-256, same as C++)
@@ -57,6 +57,8 @@ js/app.js             router (hash routes), all pages, test runner. Key parts:
 js/real-tests.js      PracticeTests registry + LaTeX->HTML (KaTeX loaded on demand) + Exams catalog API
 js/real-tests-data.js the 2 real SAT exams (do not edit by hand)
 js/exams-data.js      Exams.add([...catalog...]); PracticeTests.add(...) per AP/CSCA/ACT set; country guide
+js/explanations.js    the worked solution for every fixed practice-set question (230 of 230), keyed
+                      Explanations.add('<test key>', <module>, { <question number>: '<html>' })
 js/universities.js    Unis.match(): likely / target / reach / far / open from SAT, ACT, AP, national test
 js/universities-data.js  43 universities (18 Uzbekistan, 25 abroad)
 js/questions*.js, figures.js   the generated SAT question bank and SVG figures (drills, adaptive tests)
@@ -66,6 +68,7 @@ server/               C++17, no outside libraries (see section 6)
 docs/TESTING.md       test results table; docs/screenshots/
 tools/shoot.mjs       headless-Chrome screenshots of the site (for slides and docs)
 tools/new-admin-hash.zsh  makes a salt and hash for a new browser-mode admin password
+tools/check-explanations.mjs  reports any practice-set question with no worked solution; exits 1 if any
 .claude/launch.json   preview configs: "sat-prep" (static, port 8765) and "sat-server" (C++, port 8080)
 ```
 
@@ -82,12 +85,33 @@ PracticeTests.add('<collection>', {test:'ACT Math · Sample Exam', exam:'act', s
   section; anything else goes to rw.
 - `tex:true`: stems and choices are LaTeX in `$...$`. When `tex:false`, `extra` is the passage HTML
   (tables use `<table class="data">`).
-- Answers are A–D. There are no explanations yet; adding them is on the roadmap.
+- Answers are A–D. Write the worked solution in `js/explanations.js`, keyed by test key, module and
+  question number (see section 5a). Every one of the 230 questions has one, so keep it that way.
 - `exam` must match an `Exams` catalog id. On the exam page, a set's name is shown without
   " · Practice Set 1" or " · Sample Exam", plus a "Sample exam" badge.
 - **Check every new set by taking it in the preview and scoring 100%.** Answer keys get checked twice.
 - Current totals: 14 exams covered, 18 practice sets (16 original + 2 real SAT), 230 questions
   (181 original), 11 countries, 43 universities. The landing page counts these from the data.
+
+## 5a. Explanations (worked solutions)
+`js/real-tests.js` looks up the solution for every fixed practice-set question and falls back to
+"A worked solution for this question has not been written yet." when there is none. Write them in
+`js/explanations.js`:
+```js
+Explanations.add('act-math-sample-exam', 1, {
+  1: 'Add $7$ to both sides: $3x = 18$. Divide by $3$: $x = 6$.',
+});
+```
+- The key is the test key (a slug of `test`), then the module number, then the 1-based question
+  number **within that module**.
+- In a set with `tex:true` the text goes through the same LaTeX renderer as the stems, so `$x^2$`
+  works. With `tex:false` write plain HTML (`<b>`, `<i>`, `<code>`, entities).
+- Style: say what the question is really testing, then the steps, then why the tempting wrong answer
+  is wrong. Plain English, short sentences.
+- **Check the answer key while you write.** Deriving the answer is how a wrong key gets caught; if
+  your working disagrees with the recorded letter, stop and say so rather than writing around it.
+- Run `node tools/check-explanations.mjs` before shipping. It exits 1 if any question is missing one
+  or if a key points at a question that does not exist. `--missing` lists the gaps.
 
 ## 6. The C++ server (`server/`)
 - `make` builds `sat-server`. `make test` builds and runs the **66 unit tests** and the **37 API tests**
@@ -162,7 +186,6 @@ PracticeTests.add('<collection>', {test:'ACT Math · Sample Exam', exam:'act', s
   `BRAND` in `js/app.js` and every "SAT Prep" in the footer, aria labels, titles, README and slides.
 - **Jan–Mar 2027:**
   - Full-length AP, CSCA and ACT exams.
-  - An explanation for every question.
   - The new name.
   - An Uzbek and Russian interface.
 - **Apr–Aug 2027, college prep:**

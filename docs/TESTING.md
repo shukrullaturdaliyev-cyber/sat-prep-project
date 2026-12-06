@@ -120,3 +120,54 @@ The script starts the real server with an empty data folder and sends it HTTP re
 | leaderboard: no score yet goes last | PASS |
 
 66 passed, 0 failed
+
+---
+
+## Content check (`tools/check-explanations.mjs`)
+
+Run `node tools/check-explanations.mjs` from the project folder. It loads the practice-set data and
+`js/explanations.js` the same way the page does, and reports any question with no worked solution,
+plus any explanation whose key points at a question that does not exist. It exits 1 if either is
+found, so it can be wired into a pre-push check. Add `--missing` to list the gaps.
+
+Result on 6 December 2026:
+
+```
+ok    22/ 22  September 2026  2026-november-v1
+ok    27/ 27  September 2026  2026-september-hard-english-int-v1
+ok    12/ 12  AP              ap-precalculus-practice-set-1
+ok    12/ 12  AP              ap-calculus-ab-practice-set-1
+ok    12/ 12  AP              ap-calculus-bc-practice-set-1
+ok    12/ 12  AP              ap-statistics-practice-set-1
+ok    12/ 12  AP              ap-physics-1-practice-set-1
+ok    12/ 12  AP              ap-chemistry-practice-set-1
+ok    12/ 12  AP              ap-biology-practice-set-1
+ok    12/ 12  AP              ap-computer-science-a-practice-set-1
+ok    12/ 12  CSCA            csca-mathematics-practice-set-1
+ok    12/ 12  CSCA            csca-physics-practice-set-1
+ok    12/ 12  CSCA            csca-chemistry-practice-set-1
+ok    12/ 12  ACT             act-english-practice-set-1
+ok    12/ 12  CSCA            csca-professional-chinese-sample-exam
+ok    10/ 10  ACT             act-math-sample-exam
+ok     8/  8  ACT             act-reading-sample-exam
+ok     7/  7  ACT             act-science-sample-exam
+
+230 of 230 questions have a worked solution.
+```
+
+Every answer key was re-derived while the solution was written; all 230 matched the recorded answer.
+
+## Re-run of the server tests on Linux
+
+`make test` was run again on 6 December 2026 (Ubuntu 24.04, g++ 13.3, C++17) after the explanations
+were added: **66 unit tests passed, 37 API tests passed, 0 failed**, and the build is still free of
+warnings under `-Wall -Wextra -pedantic`.
+
+## Browser check of the answer review
+
+The review screen was driven end to end with headless Chromium (sign in as the demo student, take a
+sample exam, open every row of the answer review) for four combinations: ACT Math in light mode at
+1440px, AP Biology in dark mode at 1440px, CSCA Professional Chinese in light mode at 390px, and AP
+Calculus BC in dark mode at 390px. In all four, every question showed its solution, none fell back
+to the placeholder, LaTeX was typeset by KaTeX where the set uses it, and no JavaScript errors were
+logged.
