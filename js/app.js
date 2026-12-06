@@ -218,6 +218,69 @@
   const LAND_COUNTRY = { USA: 'usa', UK: 'uk', Canada: 'canada', China: 'china', 'South Korea': 'korea', Japan: 'japan', Turkey: 'turkey', Italy: 'italy', Malaysia: 'malaysia' };
   const landImg = (key, alt, cls = '') => `<img class="${cls}" src="img/landing/${key}.jpg" alt="${esc(alt)}" loading="lazy" onerror="this.style.visibility='hidden'">`;
 
+  // Real photos for the four "road" steps (img/landing/road-N.jpg), from Wikimedia Commons.
+  const LAND_ROAD = [
+    ['Students studying', 'Sias_Library_-_Students_Studying_2017.jpg', 'Gary Todd, CC0'],
+    ['Students in a library', 'Students_and_Readers_in_the_Library_2.jpg', 'Bjeweld, CC0'],
+    ['Study hall', 'DTU_exam_building_101_photo_1.jpg', 'Nillerdk, CC BY-SA 3.0'],
+    ['Graduation caps', 'Graduation-cap-g6c3c0e4d0_1920.jpg', 'McElspeth, CC0'],
+  ];
+  // The hero's moving picture: the crest at the centre of the logo's orange and navy rings, with the exams in orbit.
+  function orbitSvg() {
+    const ORB = 'M10 300 a290 92 0 1 0 580 0 a290 92 0 1 0 -580 0';
+    const chip = (label, begin) => `<g><rect x="-32" y="-15" width="64" height="30" rx="15" fill="#0d0f2b" stroke="#f4885f" stroke-opacity=".7"/>
+      <text y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Plus Jakarta Sans, Arial">${label}</text>
+      <animateMotion dur="28s" begin="${begin}s" repeatCount="indefinite" path="${ORB}"/></g>`;
+    const crest = LOGO.replace('<svg ', '<svg x="250" y="250" width="100" height="100" ');
+    return `<svg viewBox="-30 -30 660 660">
+      <defs>
+        <radialGradient id="orbCore"><stop offset="0" stop-color="#fff"/><stop offset=".18" stop-color="#ffd9c9"/><stop offset=".45" stop-color="#e0623a" stop-opacity=".55"/><stop offset="1" stop-color="#e0623a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="orbSwirl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb08f"/><stop offset=".55" stop-color="#e0623a"/><stop offset="1" stop-color="#e0623a" stop-opacity="0"/></linearGradient>
+        <linearGradient id="orbNavy" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f95ff"/><stop offset="1" stop-color="#3a3fb8" stop-opacity="0"/></linearGradient>
+        <filter id="orbGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <circle cx="300" cy="300" r="285" fill="none" stroke="#f6a582" stroke-width="2.5" opacity=".75" filter="url(#orbGlow)"/>
+      <g class="orb-spin slow"><circle cx="300" cy="300" r="255" fill="none" stroke="#7d83f0" stroke-width="2" stroke-dasharray="3 12" stroke-linecap="round" opacity=".55"/></g>
+      <g class="orb-spin"><circle cx="300" cy="300" r="210" fill="none" stroke="url(#orbSwirl)" stroke-width="20" stroke-linecap="round" stroke-dasharray="900 420" filter="url(#orbGlow)"/></g>
+      <g class="orb-spin rev"><circle cx="300" cy="300" r="170" fill="none" stroke="url(#orbNavy)" stroke-width="8" stroke-linecap="round" stroke-dasharray="560 510" filter="url(#orbGlow)"/></g>
+      <circle cx="300" cy="300" r="130" fill="none" stroke="#f4885f" stroke-width="1.5" opacity=".45"/>
+      <circle class="orb-pulse" cx="300" cy="300" r="120" fill="url(#orbCore)"/>
+      ${crest}
+      <g transform="rotate(-14 300 300)">
+        <path d="${ORB}" fill="none" stroke="#fff" stroke-width="3" opacity=".9" filter="url(#orbGlow)"/>
+        <g><path d="M0 -22 L5 -5 L22 0 L5 5 L0 22 L-5 5 L-22 0 L-5 -5 Z" fill="#fff" filter="url(#orbGlow)"/><animateMotion dur="14s" repeatCount="indefinite" path="${ORB}"/></g>
+        ${chip('SAT', 0)}${chip('AP', -7)}${chip('CSCA', -14)}${chip('ACT', -21)}
+      </g>
+    </svg>`;
+  }
+  // Twinkling, slowly drifting stars behind the hero. Stops by itself when the landing page is left.
+  function startStars() {
+    const c = document.getElementById('landStars');
+    if (!c) return;
+    const ctx = c.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) document.querySelector('.land-orbit svg')?.pauseAnimations();
+    let w = 0, h = 0, stars = [];
+    const size = () => {
+      const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width; h = r.height; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = Array.from({ length: Math.round((w * h) / 4200) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + 0.3, a: Math.random() * 6.3, s: 0.4 + Math.random() * 1.6, v: 0.03 + Math.random() * 0.1, warm: Math.random() < 0.14 }));
+      if (still) draw(0);
+    };
+    const draw = (t) => {
+      if (!c.isConnected) return;
+      ctx.clearRect(0, 0, w, h);
+      for (const st of stars) {
+        ctx.globalAlpha = still ? 0.7 : 0.35 + 0.65 * Math.abs(Math.sin(st.a + (t / 1000) * st.s));
+        ctx.fillStyle = st.warm ? '#f6a582' : '#ffffff';
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill();
+        if (!still) { st.y -= st.v; if (st.y < -2) { st.y = h + 2; st.x = Math.random() * w; } }
+      }
+      if (!still) requestAnimationFrame(draw);
+    };
+    if (window.__landStarsResize) window.removeEventListener('resize', window.__landStarsResize);
+    window.__landStarsResize = size; window.addEventListener('resize', size);
+    size(); if (!still) requestAnimationFrame(draw);
+  }
   function renderLanding() {
     const done = demoPick !== null, ok = demoPick === DEMO.answer;
     if (!done && !ticker) { demoStart = Date.now(); ticker = setInterval(() => { const el = document.getElementById('demoClock'); if (!el) return clearInterval(ticker); el.textContent = U.fmtTime((Date.now() - demoStart) / 1000); }, 1000); }
@@ -257,39 +320,57 @@
     }).join('');
     const credits = [
       ...Object.entries(LAND_PHOTOS).map(([, [what, file, by]]) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(what)}</a> (${esc(by)})`),
+      ...LAND_ROAD.map(([what, file, by]) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(what)}</a> (${esc(by)})`),
       ...LAND_UNIS.filter(([id, img]) => id === img).map(([id]) => Unis.get(id)).filter((u) => u && u.imagePage).map((u) => `<a href="${esc(u.imagePage)}" target="_blank" rel="noopener">${esc(u.short || u.name)}</a> (${esc(u.imageCredit || '')})`),
     ];
     const stat = (n, l) => `<div><b class="tnum">${n}</b><span>${l}</span></div>`;
 
+    const road = [
+      ['Step 1', 'Find your level', 'Take a full adaptive SAT or one section. You get a 400–1600 score and your weakest skills right away.'],
+      ['Step 2', 'Fix weak skills', 'Topic drills and Hard Files go after the skills that cost you points, with an explanation for every answer.'],
+      ['Step 3', 'Learn from every mistake', 'Your mistakes log brings wrong answers back until you get them right, and your study plan counts down to test day.'],
+      ['Step 4', 'Choose your universities', `Add your SAT, ACT, AP or national test score and see which of ${unis.length} universities are likely, target or reach.`],
+    ];
+    const why = [
+      ['Every test in one place', 'SAT, AP, CSCA and ACT practice with real timing and instant scores.'],
+      ['Scores that turn into a plan', 'Each result shows what to study next and which universities it opens.'],
+      ['Uzbekistan and abroad', `Uzbek universities and the national test (BMBA) next to the exam rules of ${guide.length} countries.`],
+      ['Free to start', 'Create an account and start a full practice test in under a minute.'],
+    ];
+
     $app.innerHTML = `<div class="land">
       <header class="land-top"><a class="brand" href="#/">${LOGO}<span>${BRAND}</span></a>
-        <nav class="land-nav"><button data-act="land-go" data-to="l-exams">Exams</button><button data-act="land-go" data-to="l-try">Try a question</button><button data-act="land-go" data-to="l-unis">Universities</button><button data-act="land-go" data-to="l-countries">Countries</button></nav>
-        <span class="spacer"></span>${themeSwitch()}
-        <a class="land-login" href="#/signin">Log in</a><a class="btn btn-accent" href="#/signup">Get started</a></header>
+        <nav class="land-nav"><button data-act="land-go" data-to="l-road">How it works</button><button data-act="land-go" data-to="l-exams">Exams</button><button data-act="land-go" data-to="l-try">Try a question</button><button data-act="land-go" data-to="l-unis">Universities</button><button data-act="land-go" data-to="l-countries">Countries</button></nav>
+        <span class="spacer"></span>
+        <a class="land-login" href="#/signin">Log in</a><a class="land-start" href="#/signup">Start free</a></header>
 
-      <section class="land-hero">
-        <div class="land-copy">
-          <div class="land-eyebrow">SAT · AP · CSCA · ACT</div>
-          <h1>Every test between you and <span>your university</span></h1>
-          <p class="lead">Started as Digital SAT practice; now it prepares you for the AP, CSCA and ACT too, and shows which universities fit your scores.</p>
-          <div class="land-ctas"><a class="btn btn-accent btn-lg" href="#/signup">Start practicing free ${ICON.arrow}</a>
-            <button class="btn btn-ghost btn-lg" data-act="land-go" data-to="l-exams">See every exam</button></div>
-          <ul class="land-points"><li>${ICON.check}Adaptive SAT on the 400–1600 scale</li><li>${ICON.check}${abroad.length} practice sets for exams abroad</li><li>${ICON.check}University matches from your scores</li></ul>
-        </div>
-        <div class="land-collage" aria-hidden="true">
-          <figure class="lp lp-a">${landImg('uk', LAND_PHOTOS.uk[0])}<figcaption>🇬🇧 Oxford</figcaption></figure>
-          <figure class="lp lp-b">${landImg('usa', LAND_PHOTOS.usa[0])}<figcaption>🇺🇸 MIT</figcaption></figure>
-          <figure class="lp lp-c">${landImg('wiut', 'Westminster International University in Tashkent')}<figcaption>🇺🇿 WIUT, Tashkent</figcaption></figure>
-          <figure class="lp lp-d">${landImg('japan', LAND_PHOTOS.japan[0])}<figcaption>🇯🇵 Tokyo</figcaption></figure>
-          <div class="float-card fc-score"><div class="cap">Best score</div><div class="fc-big tnum">1480</div><div class="fc-row"><span>R&amp;W <b class="tnum">730</b></span><span>Math <b class="tnum">750</b></span></div></div>
-          <div class="float-card fc-tests"><span class="chip-ok">AP Calc BC 5</span><span class="chip-ok">AP Physics 1 · 5</span><span class="chip-ok">ACT 33</span></div>
-          <div class="float-card fc-fit"><span class="fit target">Target</span><b>Boğaziçi University</b><small>SAT 1480 meets their minimum 1300</small></div>
-        </div>
-      </section>
+      <div class="land-space">
+        <canvas class="land-stars" id="landStars" aria-hidden="true"></canvas>
+        <section class="land-hero">
+          <div class="land-copy">
+            <button class="land-new" data-act="land-go" data-to="l-unis"><span>New</span>University matches from your scores</button>
+            <h1>Every test between you and <em>your university.</em></h1>
+            <p class="lead">Digital SAT practice, plus the AP, CSCA and ACT, and a university matcher that shows where your scores can take you.</p>
+            <div class="land-ctas"><a class="land-start lg" href="#/signup">Start free ${ICON.arrow}</a>
+              <button class="land-ghost lg" data-act="land-go" data-to="l-try">Try a question first</button></div>
+            <p class="land-note">Free to start. Scores, mistakes and universities saved in one place.</p>
+          </div>
+          <div class="land-orbit" aria-hidden="true">${orbitSvg()}</div>
+        </section>
 
-      <section class="land-stats">
-        ${stat(exams.length + 1, 'exams covered')}${stat(qCount(sets), 'questions in practice sets')}${stat(sets.length, 'fixed practice sets')}${stat(guide.length, 'countries in the guide')}${stat(unis.length, 'universities matched')}
-      </section>
+        <section class="land-stats">
+          ${stat(exams.length + 1, 'exams covered')}${stat(qCount(sets), 'questions in practice sets')}${stat(sets.length, 'fixed practice sets')}${stat(guide.length, 'countries in the guide')}${stat(unis.length, 'universities matched')}
+        </section>
+
+        <section class="land-road" id="l-road">
+          <h2>Your road to a university offer.</h2>
+          <div class="lr-grid">${road.map(([step, title, text], i) => `<article class="lr-card">
+            <div class="lr-photo">${landImg('road-' + (i + 1), title)}</div>
+            <div class="lr-body"><span class="lr-step">${step}</span><h3>${title}</h3><p>${text}</p></div></article>`).join('')}</div>
+          <div class="lr-why"><div class="lr-why-head">Why students use it</div>
+            <ul>${why.map(([t, d]) => `<li>${ICON.check}<div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ul></div>
+        </section>
+      </div>
 
       <section class="land-sec" id="l-exams">
         <div class="land-head"><div class="land-eyebrow">One place for every test</div><h2>From the SAT to the tests universities abroad ask for</h2>
@@ -367,6 +448,7 @@
       <footer class="land-foot"><div>SAT Prep · Not affiliated with the College Board, ACT or the CSCA.</div>
         <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons: ${credits.join(' · ')}.</p></details></footer>
     </div>`;
+    startStars();
   }
   function authCard(inner) {
     $app.innerHTML = `<div class="auth"><div class="auth-top">${themeSwitch()}</div><div class="auth-card">
