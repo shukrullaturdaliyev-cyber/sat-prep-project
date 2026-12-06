@@ -6,11 +6,13 @@
 
   const OLD_DEFAULT_PASSWORD = 'admin123';
   // The site owner's admin account. Only a salted hash is kept here, never the password itself.
-  const OWNER_ADMIN = { username: 'shukrullo', salt: '63bf5638f93915eed128b7ccac899941', hash: '56065795ed2bdefb895239445bbcbdeecec75d4eea8e1151e00dad48ed8cfd80' };
+  const OWNER_ADMIN = { username: 'shukrullo', salt: 'c7f9f51bf4027305b130f0ad59cb21fd', hash: '9aab1ff4cb14001376c5d76e00507a62301c3af509c32e7c37a20d599171eac7' };
   const ADMIN_SESSION = 'satprep.adminSession';
   const USERNAME_RE = /^[a-z0-9._-]{3,20}$/;
   const MIN_PASSWORD = 6;
 
+  // Hashes of the owner's earlier passwords: a browser that saved one of them switches to the current account.
+  const RETIRED_OWNER_HASHES = ['56065795ed2bdefb895239445bbcbdeecec75d4eea8e1151e00dad48ed8cfd80'];
   const defaultAdmin = () => ({ ...OWNER_ADMIN, mustChange: false });
   function blank() { return { version: 2, users: {}, current: null, custom: [], admin: defaultAdmin() }; }
   function migrate(src) {
@@ -18,7 +20,7 @@
     // v1 had a plain-text admin PIN and no student passwords.
     // No admin yet, or still the old admin/admin123 default: use the owner's account.
     // An admin account someone already customised is kept.
-    if (!src.admin || !src.admin.hash || (src.admin.username === 'admin' && src.admin.mustChange)) d.admin = defaultAdmin();
+    if (!src.admin || !src.admin.hash || (src.admin.username === 'admin' && src.admin.mustChange) || RETIRED_OWNER_HASHES.includes(src.admin.hash)) d.admin = defaultAdmin();
     delete d.adminPin;
     d.version = 2;
     return d;
