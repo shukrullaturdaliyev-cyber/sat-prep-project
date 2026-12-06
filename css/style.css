@@ -42,9 +42,25 @@
   --c2: #858cf0;
   --shadow-pop: 0 20px 60px rgba(0, 0, 0, .6);
   color-scheme: dark;
+  --ring: 600px;
+  --ring-off: -190px;
+  /* Brand backdrop: the logo's orange and navy rings, soft glows and a faint dot grid. */
+  --brand-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Ccircle cx='300' cy='300' r='290' fill='none' stroke='%23e0623a' stroke-opacity='.30' stroke-width='6'/%3E%3Ccircle cx='300' cy='300' r='250' fill='none' stroke='%237d83f0' stroke-opacity='.22' stroke-width='2.5'/%3E%3Ccircle cx='300' cy='300' r='205' fill='none' stroke='%237d83f0' stroke-opacity='.22' stroke-width='2' stroke-dasharray='2 12' stroke-linecap='round'/%3E%3C/svg%3E") right var(--ring-off) top var(--ring-off) / var(--ring) var(--ring) no-repeat fixed,
+    radial-gradient(900px 520px at 100% 0%, rgba(224, 98, 58, .10), transparent 65%) fixed,
+    radial-gradient(820px 560px at 0% 100%, rgba(74, 80, 216, .14), transparent 65%) fixed,
+    radial-gradient(rgba(255, 255, 255, .045) 1px, transparent 1.3px) 0 0 / 22px 22px fixed,
+    var(--bg);
+  --brand-side: linear-gradient(180deg, rgba(74, 80, 216, .12), rgba(74, 80, 216, .03) 45%, rgba(224, 98, 58, .07)), var(--bg);
 }
 /* Light theme: same layout, every pair re-checked for contrast (body text ≥ 7:1, small/muted text ≥ 4.5:1). */
 :root[data-theme="light"] {
+  /* Brand backdrop: the logo's orange and navy rings, soft glows and a faint dot grid. */
+  --brand-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Ccircle cx='300' cy='300' r='290' fill='none' stroke='%23e0623a' stroke-opacity='.28' stroke-width='6'/%3E%3Ccircle cx='300' cy='300' r='250' fill='none' stroke='%231f2272' stroke-opacity='.14' stroke-width='2.5'/%3E%3Ccircle cx='300' cy='300' r='205' fill='none' stroke='%231f2272' stroke-opacity='.14' stroke-width='2' stroke-dasharray='2 12' stroke-linecap='round'/%3E%3C/svg%3E") right var(--ring-off) top var(--ring-off) / var(--ring) var(--ring) no-repeat fixed,
+    radial-gradient(900px 520px at 100% 0%, rgba(224, 98, 58, .10), transparent 65%) fixed,
+    radial-gradient(820px 560px at 0% 100%, rgba(31, 34, 114, .08), transparent 65%) fixed,
+    radial-gradient(rgba(31, 34, 114, .085) 1px, transparent 1.3px) 0 0 / 22px 22px fixed,
+    var(--bg);
+  --brand-side: linear-gradient(180deg, rgba(31, 34, 114, .07), rgba(31, 34, 114, .02) 45%, rgba(224, 98, 58, .07)), var(--bg);
   --bg: #f5f5f7;
   --surface: #ffffff;
   --surface-2: #f2f2f5;
@@ -104,7 +120,7 @@ svg { flex: none; }
 
 /* ---------- App frame: sidebar + top bar ---------- */
 .app { display: flex; min-height: 100vh; }
-.side { width: 248px; flex: none; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--bg); border-right: 1px solid var(--line); display: flex; flex-direction: column; scrollbar-width: thin; }
+.side { width: 248px; flex: none; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--brand-side); border-right: 1px solid var(--line); display: flex; flex-direction: column; scrollbar-width: thin; }
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 14px 16px; border-bottom: 1px solid var(--line); height: 60px; }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--text); font-weight: 800; font-size: 1.12rem; letter-spacing: -.02em; white-space: nowrap; }
 .brand:hover { color: var(--text); }
@@ -135,7 +151,7 @@ svg { flex: none; }
 .app.min .side-group { border-top: 1px solid var(--line); padding-top: 6px; }
 .app.min .side-group:first-child { border-top: 0; }
 .app.min .side-group.closed .side-items { display: block; }
-.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--brand-bg); }
 .appbar { position: sticky; top: 0; z-index: 20; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 24px; background: var(--glass); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .appbar-title { font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: 0; }
 .appbar .menu-btn { display: none; }
@@ -302,7 +318,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
 }
 
 /* ---------- Sign in / sign up ---------- */
-.auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(700px 400px at 50% 0%, rgba(244, 136, 95, .08), transparent 70%), var(--bg); }
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--brand-bg); }
 .auth-card { width: 100%; max-width: 410px; }
 .auth-card > .brand { justify-content: center; margin-bottom: 22px; font-size: 1.3rem; }
 .auth-card > .brand svg { width: 40px; height: 40px; }
@@ -924,3 +940,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
   .land-cta { width: calc(100% - 36px); margin-top: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .lf-card, .lc-card img { transition: none; } .lf-card:hover { transform: none; } .lc-card:hover img { transform: none; } }
+
+/* Smaller brand rings on phones, so they stay in the corner instead of crossing the content. */
+@media (max-width: 760px) { :root { --ring: 360px; --ring-off: -175px; } }
