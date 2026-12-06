@@ -228,7 +228,7 @@
   // The hero's moving picture: the crest at the centre of the logo's orange and navy rings, with the exams in orbit.
   function orbitSvg() {
     const ORB = 'M10 300 a290 92 0 1 0 580 0 a290 92 0 1 0 -580 0';
-    const chip = (label, begin) => `<g><rect x="-32" y="-15" width="64" height="30" rx="15" fill="#0d0f2b" stroke="#f4885f" stroke-opacity=".7"/>
+    const chip = (label, begin) => `<g class="orb-chip"><rect x="-32" y="-15" width="64" height="30" rx="15" fill="#0d0f2b" stroke="#f4885f" stroke-opacity=".7"/>
       <text y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Plus Jakarta Sans, Arial">${label}</text>
       <animateMotion dur="28s" begin="${begin}s" repeatCount="indefinite" path="${ORB}"/></g>`;
     const crest = LOGO.replace('<svg ', '<svg x="250" y="250" width="100" height="100" ');
@@ -248,7 +248,7 @@
       ${crest}
       <g transform="rotate(-14 300 300)">
         <path d="${ORB}" fill="none" stroke="#fff" stroke-width="3" opacity=".9" filter="url(#orbGlow)"/>
-        <g><path d="M0 -22 L5 -5 L22 0 L5 5 L0 22 L-5 5 L-22 0 L-5 -5 Z" fill="#fff" filter="url(#orbGlow)"/><animateMotion dur="14s" repeatCount="indefinite" path="${ORB}"/></g>
+        <g class="orb-chip"><path d="M0 -22 L5 -5 L22 0 L5 5 L0 22 L-5 5 L-22 0 L-5 -5 Z" fill="#fff" filter="url(#orbGlow)"/><animateMotion dur="14s" repeatCount="indefinite" path="${ORB}"/></g>
         ${chip('SAT', 0)}${chip('AP', -7)}${chip('CSCA', -14)}${chip('ACT', -21)}
       </g>
     </svg>`;

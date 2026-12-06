@@ -1089,3 +1089,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
   .land-new { font-size: .8rem; text-align: left; }
   .land-space .land-copy h1 { font-size: 2.9rem; }
 }
+/* The orbiting chips and star fade in once their motion has started, so they never flash at the corner on load. */
+.orb-chip { animation: chipIn .5s .35s both; }
+@keyframes chipIn { from { opacity: 0; } to { opacity: 1; } }
