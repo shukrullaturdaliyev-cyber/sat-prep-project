@@ -37,6 +37,10 @@ Students preparing for the Digital SAT need realistic, timed practice and to kno
 - **Results and leaderboard**: score trend per section, weakest topics, answer review, and a leaderboard by best total, questions answered, streak or Hard Files solved.
 - **Accounts**: students sign up with name, username and password. Forgotten passwords are reset by the teacher.
 - **Admin Panel** (the teacher): analytics (overview, activity heatmap, tests & content, a page per student), add and edit questions, reset student passwords, delete students, CSV export, full backup and restore, sample data.
+- **Particle number on the landing page**: the 1600 in the "A perfect Digital SAT is 1600" band is about
+  17,000 WebGL particles drawn in a single call. Move the cursor across it and the digits scatter, then settle.
+  It turns itself off for `prefers-reduced-motion`, off-screen, on a hidden tab, and wherever WebGL or
+  instancing is missing; the plain number shows instead.
 - **Themes**: Light, Dark and System.
 
 ## Project structure
@@ -52,6 +56,7 @@ js/                     the website (JavaScript)
   store.js              data layer: talks to the C++ server, or uses localStorage without it
   sample.js             sample students for demos
   charts.js             charts for the Admin Panel
+  particles.js          the landing page's particle number (plain WebGL, no libraries)
   app.js                pages, router, test and practice runners
 server/                 the C++ server
   Makefile
@@ -190,5 +195,11 @@ The password-hash test uses a value computed by the browser's own code in `js/ut
 - **AI assistance**: the C++ server (`server/`: all source files, the Makefile and the tests), the server-mode code in `js/store.js` and `js/sample.js`, and the related changes in `js/app.js` were written with help from Claude, Anthropic's AI assistant, in December 2026. Each C++ file says so in a comment at the top.
 - **SHA-256**: implemented from the NIST standard FIPS 180-4, *Secure Hash Standard*, https://csrc.nist.gov/pubs/fips/180-4/upd1/final
 - **Desmos**: the graphing calculator, https://www.desmos.com/api
-- **Font**: Plus Jakarta Sans from Google Fonts.
+- **Particle effect**: the technique in `js/particles.js` (instanced quads driven by an image's pixels, with a
+  canvas "touch texture" carrying the cursor trail into the vertex shader) is from *Interactive Particles* by
+  Bruno Imbrizi, published on Codrops, https://github.com/brunoimbrizi/interactive-particles . The original
+  uses Three.js, GSAP and glslify; this is a rewrite in plain WebGL so the site keeps its no-build-step rule.
+  The Codrops licence allows the resource to be integrated into a site.
+- **Simplex noise**: the GLSL `snoise` in `js/particles.js` is by Ian McEwan / Ashima Arts (MIT).
+- **Fonts**: Plus Jakarta Sans and Instrument Serif from Google Fonts.
 - Not affiliated with the College Board. "SAT" is a trademark of the College Board.

@@ -36,7 +36,7 @@ falls back to browser mode. The pages are the same in both modes.
 
 ## 4. Files
 ```
-index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=27)
+index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=28)
 css/style.css         all styles (light/dark tokens on :root and [data-theme]; brand background vars
                       --brand-bg / --brand-side; landing (.land*) is always dark navy)
 js/util.js            helpers: U.escapeHtml, U.fmtDate, U.makePassword / U.checkPassword (salt + 2000x SHA-256, same as C++)
@@ -51,6 +51,7 @@ js/app.js             router (hash routes), all pages, test runner. Key parts:
                         shell(active, body)     app frame (sidebar + top bar)
                         renderLanding()         starry landing: orbitSvg() planet/orbit, startStars() canvas,
                                                 stats counted from data, LAND_ROAD photo credits (img/landing/)
+                                                startDust() mounts the particle 1600 (#l-dust band)
                         home                    "Your exams" tiles (examTiles) above "Start studying"
                         renderExams(filter)     per-exam page; FAM_INTRO titles; rows show a "Sample exam" badge
                         data-act handlers       e.g. 'start-real' -> startRealTest(key, timed)
@@ -63,6 +64,10 @@ js/universities.js    Unis.match(): likely / target / reach / far / open from SA
 js/universities-data.js  43 universities (18 Uzbekistan, 25 abroad)
 js/questions*.js, figures.js   the generated SAT question bank and SVG figures (drills, adaptive tests)
 js/charts.js, sample.js        admin charts; sample students for demos
+js/particles.js       the landing page's particle 1600. Plain WebGL, no libraries: instanced quads, one
+                      per bright pixel of a source canvas, plus a 64x64 cursor-trail texture read in the
+                      vertex shader. Particles.mount(canvas, opts) -> handle; opts.text or opts.src.
+                      Technique from Bruno Imbrizi's Interactive Particles (Codrops) - credited in README.
 img/landing/road-1..4.jpg      Wikimedia Commons photos (credits in LAND_ROAD, CC0 / CC BY-SA 3.0)
 server/               C++17, no outside libraries (see section 6)
 docs/TESTING.md       test results table; docs/screenshots/

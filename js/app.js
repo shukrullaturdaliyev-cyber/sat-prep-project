@@ -282,6 +282,24 @@
     window.__landStarsResize = size; window.addEventListener('resize', size);
     size(); if (!still) requestAnimationFrame(draw);
   }
+  // The 1600 built out of particles, in the band above the exams section.
+  // js/particles.js explains the technique and refuses to run when WebGL, instancing
+  // or motion is not available, in which case the plain number stays on screen.
+  function startDust() {
+    if (window.__landDust) { window.__landDust.destroy(); window.__landDust = null; }
+    const c = document.getElementById('landDust');
+    if (!c || !window.Particles) return;
+    const stage = c.closest('.ld-stage');
+    const live = (on) => stage && stage.classList.toggle('ld-live', on);
+    window.__landDust = Particles.mount(c, {
+      text: '1600',
+      font: '400 230px "Instrument Serif", "Iowan Old Style", Georgia, serif',
+      sourceWidth: 620, sourceHeight: 255,
+      size: 0.6, push: 45,
+      onReady: () => live(true),
+      onFail: () => live(false),
+    });
+  }
   function renderLanding() {
     const done = demoPick !== null, ok = demoPick === DEMO.answer;
     if (!done && !ticker) { demoStart = Date.now(); ticker = setInterval(() => { const el = document.getElementById('demoClock'); if (!el) return clearInterval(ticker); el.textContent = U.fmtTime((Date.now() - demoStart) / 1000); }, 1000); }
@@ -373,6 +391,22 @@
         </section>
       </div>
 
+      <section class="land-dust" id="l-dust">
+        <div class="ld-inner">
+          <div class="ld-copy">
+            <div class="land-eyebrow">The number you are working towards</div>
+            <h2>A perfect Digital SAT is 1600.</h2>
+            <p>Every practice test here is marked the way the real one is, out of 1600, with the Reading and Writing and Math sections scored separately. You always know the gap you still have to close.</p>
+            <a class="land-start" href="#/signup">Start free ${ICON.arrow}</a>
+          </div>
+          <div class="ld-stage">
+            <canvas class="ld-canvas" id="landDust" aria-hidden="true"></canvas>
+            <div class="ld-plain" aria-hidden="true">1600</div>
+            <p class="ld-hint">Move your cursor across the number.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="land-sec" id="l-exams">
         <div class="land-head"><div class="land-eyebrow">One place for every test</div><h2>From the SAT to the tests universities abroad ask for</h2>
           <p>Pick the exam, practise under real timing, and see your score and weak topics right after.</p></div>
@@ -450,6 +484,7 @@
         <details><summary>Photo credits</summary><p>Photos from Wikimedia Commons: ${credits.join(' · ')}.</p></details></footer>
     </div>`;
     startStars();
+    startDust();
   }
   function authCard(inner) {
     $app.innerHTML = `<div class="auth"><div class="auth-top">${themeSwitch()}</div><div class="auth-card">

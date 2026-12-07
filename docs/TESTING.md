@@ -171,3 +171,22 @@ sample exam, open every row of the answer review) for four combinations: ACT Mat
 Calculus BC in dark mode at 390px. In all four, every question showed its solution, none fell back
 to the placeholder, LaTeX was typeset by KaTeX where the set uses it, and no JavaScript errors were
 logged.
+
+## Browser check of the landing page's particle number
+
+`js/particles.js` was driven with headless Chromium (WebGL 2 through SwiftShader) on the real
+landing page. Checks and results on 7 December 2026:
+
+| check | expected | actual | |
+|---|---|---|---|
+| the effect starts, 1440px desktop | canvas live, particles drawn | ok, 17,340 particles from a 620x255 source, WebGL 2 | PASS |
+| cursor swept across the number | digits scatter along the path, then settle | scatter visible while brushing, back to shape ~2s later | PASS |
+| `prefers-reduced-motion: reduce` | WebGL never starts, plain 1600 stays | refused with reason "reduced motion", plain number shown | PASS |
+| iPhone 13 viewport (390px) | one column, no sideways scrolling | scrollWidth 390 = window width, effect running | PASS |
+| scrolled out of view | animation stops | 0 frames in 900 ms | PASS |
+| `document.hidden` true | animation stops, resumes when visible | 0 frames while hidden, 31 frames after | PASS |
+| leave the landing page and come back | canvas torn down, then mounted again | gone on `#/signin`, live again on `#/` | PASS |
+| whole page | no JavaScript errors | none (the only console entry is the usual `/api/state` 404 in browser-only mode) | PASS |
+
+Browsers with no WebGL, no `ANGLE_instanced_arrays` and no vertex texture units take the same path
+as reduced motion: the plain number stays and nothing else on the page changes.
