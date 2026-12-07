@@ -1026,6 +1026,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
 .ld-live .ld-canvas { opacity: 1; }
 .ld-plain { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; font-family: var(--land-serif); font-weight: 400; font-size: clamp(5rem, 12vw, 10rem); line-height: 1; color: #fff; transition: opacity .7s; }
 .ld-live .ld-plain { opacity: 0; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .ld-plain { background: radial-gradient(62% 130% at 50% 50%, #fff 0%, #f6a582 58%, #e0623a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+}
 .ld-hint { position: absolute; left: 0; right: 0; bottom: -14px; pointer-events: none; margin: 0; text-align: center; font-size: .85rem; color: var(--text-3); opacity: 0; transition: opacity .7s; }
 .ld-live .ld-hint { opacity: 1; }
 @media (hover: none) { .ld-hint { display: none; } }

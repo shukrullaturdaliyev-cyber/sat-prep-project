@@ -188,5 +188,10 @@ landing page. Checks and results on 7 December 2026:
 | leave the landing page and come back | canvas torn down, then mounted again | gone on `#/signin`, live again on `#/` | PASS |
 | whole page | no JavaScript errors | none (the only console entry is the usual `/api/state` 404 in browser-only mode) | PASS |
 
+The particles were then given the hero planet's colours (white core, `#f6a582`, `#e0623a` rim, with
+overlapping particles adding light). Re-checked on 7 December 2026 at 1440px: the effect still starts,
+still scatters and settles under the cursor, and the page still logs no JavaScript errors. The plain
+`1600` that stands in for it carries the same gradient, so both states look alike.
+
 Browsers with no WebGL, no `ANGLE_instanced_arrays` and no vertex texture units take the same path
 as reduced motion: the plain number stays and nothing else on the page changes.

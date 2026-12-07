@@ -67,6 +67,8 @@ js/charts.js, sample.js        admin charts; sample students for demos
 js/particles.js       the landing page's particle 1600. Plain WebGL, no libraries: instanced quads, one
                       per bright pixel of a source canvas, plus a 64x64 cursor-trail texture read in the
                       vertex shader. Particles.mount(canvas, opts) -> handle; opts.text or opts.src.
+                      Colour: opts.palette ['centre','middle','rim'] + rampScale, with glow (additive) and
+                      gain. The landing page passes the hero planet's own #fff / #f6a582 / #e0623a.
                       Technique from Bruno Imbrizi's Interactive Particles (Codrops) - credited in README.
 img/landing/road-1..4.jpg      Wikimedia Commons photos (credits in LAND_ROAD, CC0 / CC BY-SA 3.0)
 server/               C++17, no outside libraries (see section 6)

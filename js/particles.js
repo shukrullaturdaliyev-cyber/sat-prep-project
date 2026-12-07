@@ -77,6 +77,8 @@
 
   varying vec2 vPUv;
   varying vec2 vUv;
+  varying float vRad;
+  uniform float uRampScale;
   ${NOISE}
 
   float random(float n) { return fract(sin(n) * 43758.5453123); }
@@ -85,6 +87,10 @@
     vUv = position.xy + 0.5;                 // 0..1 across the square, for the round mask
     vec2 puv = offset / uTextureSize;        // 0..1 across the photo
     vPUv = puv;
+
+    // 0 at the middle of the picture, 1 at its corners. The colour ramp rides on this,
+    // which is what gives the same bright core and warm rim as the planet in the hero.
+    vRad = clamp(length(offset - uTextureSize * 0.5) / (0.5 * length(uTextureSize)) * uRampScale, 0.0, 1.0);
 
     // How bright this particle's pixel is. Brightness drives its size.
     vec4 colA = texture2D(uTexture, puv);
@@ -123,16 +129,21 @@
   precision highp float;
 
   uniform sampler2D uTexture;
-  uniform vec3 uTint;
-  uniform float uTintAmount;
+  uniform vec3 uC0;        // colour at the centre
+  uniform vec3 uC1;        // colour half way out
+  uniform vec3 uC2;        // colour at the rim
+  uniform float uRamp;     // 0 = keep the picture's own greys, 1 = use the three colours
+  uniform float uGain;     // brightness, needed because glow mode adds light up
 
   varying vec2 vPUv;
   varying vec2 vUv;
+  varying float vRad;
 
   void main() {
     vec4 colA = texture2D(uTexture, vPUv);
     float grey = colA.r * 0.21 + colA.g * 0.71 + colA.b * 0.07;
-    vec3 color = mix(vec3(grey), grey * uTint, uTintAmount);
+    vec3 ramp = vRad < 0.5 ? mix(uC0, uC1, vRad * 2.0) : mix(uC1, uC2, (vRad - 0.5) * 2.0);
+    vec3 color = mix(vec3(grey), ramp * grey, uRamp) * uGain;
 
     // Square geometry, round particle: fade the alpha out towards the corners.
     float dist = 0.5 - distance(vUv, vec2(0.5));
@@ -159,8 +170,10 @@
     maxAge: 120,        // frames a trail point lives for
     touchRadius: 0.15,
     push: 20,           // how far the cursor shoves a particle, in photo pixels
-    tint: [1, 1, 1],
-    tintAmount: 0,
+    palette: null,      // ['#centre', '#middle', '#rim'] -- unset keeps the source's own greys
+    rampScale: 1,       // stretches or tightens that gradient
+    glow: false,        // add light where particles overlap, the way the hero's planet glows
+    gain: 1,            // brightness; turn it down when glow is on
     intro: 1.0,         // seconds
     onReady: null,
     onFail: null,
@@ -171,6 +184,13 @@
   const easeOutQuad = (t) => 1 - (1 - t) * (1 - t);
   const easeOutSine = (t) => Math.sin(t * Math.PI / 2);
   const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+
+  // '#e0623a' -> [0.878, 0.384, 0.227]
+  function rgb(hex) {
+    const h = String(hex).replace('#', '');
+    const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
 
   function perspective(out, fovDeg, aspect, near, far) {
     const f = 1 / Math.tan((fovDeg * Math.PI / 180) / 2), nf = 1 / (near - far);
@@ -315,6 +335,8 @@
       ? (n, count) => gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0, count)
       : (n, count) => ext.drawElementsInstancedANGLE(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0, count);
 
+    const ramp = (o.palette && o.palette.length === 3 ? o.palette : ['#ffffff', '#ffffff', '#ffffff']).map(rgb);
+
     let prog;
     try { prog = program(gl, VERT, FRAG); } catch (e) { return fail(e.message); }
 
@@ -326,7 +348,7 @@
     };
     const U = {};
     for (const n of ['uProjection', 'uModelView', 'uTime', 'uRandom', 'uDepth', 'uSize', 'uPush',
-      'uTextureSize', 'uTexture', 'uTouch', 'uTint', 'uTintAmount']) {
+      'uTextureSize', 'uTexture', 'uTouch', 'uC0', 'uC1', 'uC2', 'uRamp', 'uGain', 'uRampScale']) {
       U[n] = gl.getUniformLocation(prog, n);
     }
 
@@ -421,7 +443,10 @@
 
       gl.disable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // premultiplied alpha
+      // Premultiplied alpha. With glow on, colour is added instead of covering what is
+      // under it, so where particles overlap they brighten -- the hero planet's look.
+      if (o.glow) gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.clearColor(0, 0, 0, 0);
 
       resize();
@@ -571,8 +596,12 @@
       gl.uniform1f(U.uSize, uSize);
       gl.uniform1f(U.uPush, o.push);
       gl.uniform2f(U.uTextureSize, photoW, photoH);
-      gl.uniform3f(U.uTint, o.tint[0], o.tint[1], o.tint[2]);
-      gl.uniform1f(U.uTintAmount, o.tintAmount);
+      gl.uniform3f(U.uC0, ramp[0][0], ramp[0][1], ramp[0][2]);
+      gl.uniform3f(U.uC1, ramp[1][0], ramp[1][1], ramp[1][2]);
+      gl.uniform3f(U.uC2, ramp[2][0], ramp[2][1], ramp[2][2]);
+      gl.uniform1f(U.uRamp, o.palette ? 1 : 0);
+      gl.uniform1f(U.uGain, o.gain);
+      gl.uniform1f(U.uRampScale, o.rampScale);
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texPhoto);

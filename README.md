@@ -38,7 +38,8 @@ Students preparing for the Digital SAT need realistic, timed practice and to kno
 - **Accounts**: students sign up with name, username and password. Forgotten passwords are reset by the teacher.
 - **Admin Panel** (the teacher): analytics (overview, activity heatmap, tests & content, a page per student), add and edit questions, reset student passwords, delete students, CSV export, full backup and restore, sample data.
 - **Particle number on the landing page**: the 1600 in the "A perfect Digital SAT is 1600" band is about
-  17,000 WebGL particles drawn in a single call. Move the cursor across it and the digits scatter, then settle.
+  17,000 WebGL particles drawn in a single call, lit with the same white-core-to-orange gradient and glow as
+  the planet in the hero. Move the cursor across it and the digits scatter, then settle.
   It turns itself off for `prefers-reduced-motion`, off-screen, on a hidden tab, and wherever WebGL or
   instancing is missing; the plain number shows instead.
 - **Themes**: Light, Dark and System.

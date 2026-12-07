@@ -296,6 +296,8 @@
       font: '400 230px "Instrument Serif", "Iowan Old Style", Georgia, serif',
       sourceWidth: 620, sourceHeight: 255,
       size: 0.6, push: 45,
+      // The same gradient and glow as the planet in the hero: white core, warm rim.
+      palette: ['#ffffff', '#f6a582', '#e0623a'], glow: true, gain: 0.72, rampScale: 1.45,
       onReady: () => live(true),
       onFail: () => live(false),
     });
