@@ -103,7 +103,7 @@ PracticeTests.add('<collection>', {test:'ACT Math · Sample Exam', exam:'act', s
 - `exam` must match an `Exams` catalog id. On the exam page, a set's name is shown without
   " · Practice Set 1" or " · Sample Exam", plus a "Sample exam" badge.
 - **Check every new set by taking it in the preview and scoring 100%.** Answer keys get checked twice.
-- Current totals: 14 exams covered, 19 practice sets (16 original + 2 real SAT + Test 1), 273 questions
+- Current totals: 14 exams covered, 19 practice sets (16 original + 2 real SAT + Test 1), 274 questions
   (181 original), 11 countries, 43 universities. The landing page counts these from the data.
 
 ## 5a. Explanations (worked solutions)

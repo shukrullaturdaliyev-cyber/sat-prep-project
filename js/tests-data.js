@@ -80,6 +80,8 @@ PracticeTests.add('Digital SAT', {
         ['Zero', 'Exactly one', 'Exactly two', 'Infinitely many'], 'B'],
       ['mc', 'A parabola represents the graph of the function $f$ in the $xy$-plane, where $y = f(x)$. If the vertex of the parabola is $(5, -4)$ and one of the $x$-intercepts is $(-1.5, 0)$, what is the other $x$-intercept?',
         ['$(-6.5,\\ 0)$', '$(1.5,\\ 0)$', '$(3.5,\\ 0)$', '$(11.5,\\ 0)$'], 'D'],
+      ['mc', '\\begin{center}\\begin{tikzpicture}\\end{tikzpicture}\\end{center}\nWhich equation defines function $g$, if the graph of $y = g(x) - 10$ is shown above?',
+        ['$y = 0.6x - 15$', '$y = 0.6x - 5$', '$y = 0.6x + 5$', '$y = 0.6x + 10$'], 'D', ['img/tests/test-1-m2-q14.svg']],
       ['mc', 'If $c$ is a constant in the equation $10x^2 + c = -5x$, the equation will have no real solutions for which of the following values of $c$?',
         ['$-20$', '$-5$', '$0$', '$1$'], 'D'],
       ['mc', '\\begin{center}$3x - 4y = 17$\\end{center}\nIn the $xy$-plane, the graph of a line with an $x$-intercept of $(c, 0)$ and a $y$-intercept of $(0, k)$, where $c$ and $k$ are constants, can be represented by the equation above. What is the value of $c/k$?',
