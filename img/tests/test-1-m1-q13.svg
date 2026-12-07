@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 230" width="460" height="230" role="img" aria-label="Two parallel lines a and b cut by a transversal l. The angle above line a on the right of the transversal is d degrees; the angle above line b on the right of the transversal is 62 degrees.">
+  <g fill="none" stroke="#12132b" stroke-width="2.4" stroke-linecap="round">
+    <line x1="20" y1="70" x2="440" y2="70"/>
+    <line x1="20" y1="170" x2="440" y2="170"/>
+    <line x1="212.1" y1="34.2" x2="297.9" y2="205.8" stroke-width="3.4"/>
+  </g>
+  <path d="M 264.0 70.0 A 34 34 0 0 0 214.8 39.6" fill="none" stroke="#12132b" stroke-width="1.8" stroke-dasharray="4 4"/>
+  <path d="M 314.0 170.0 A 34 34 0 0 0 264.8 139.6" fill="none" stroke="#12132b" stroke-width="1.8"/>
+  <g fill="#12132b" font-family="Georgia, serif" font-size="19" font-style="italic">
+    <text x="30" y="60">a</text>
+    <text x="418" y="160">b</text>
+    <text x="186" y="29">l</text>
+  </g>
+  <g fill="#12132b" font-family="Georgia, serif" font-size="18">
+    <text x="274" y="46"><tspan font-style="italic">d</tspan>&#176;</text>
+    <text x="322" y="146">62&#176;</text>
+  </g>
+</svg>

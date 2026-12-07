@@ -33,7 +33,9 @@ Students preparing for the Digital SAT need realistic, timed practice and to kno
 - **Topic drills**: short sets for one skill, with feedback after every question. "Smart drill" targets the weakest topics.
 - **Mistakes log**: every wrong answer comes back until it is answered correctly.
 - **Exams abroad**: AP, CSCA and ACT, each with a sample exam scored instantly, plus two real SAT practice exams.
-- **A worked solution for every question**: all 230 questions in the AP, CSCA, ACT and real SAT sets show their solution under "The recipe" in the answer review — the steps, and why the tempting wrong answer is wrong.
+- **Numbered practice tests**: full Digital SAT Math tests (Test 1, Test 2, ...), two 35-minute modules each,
+  mixing multiple-choice and student-produced (grid-in) answers, with the figures redrawn as SVG.
+- **A worked solution for every question**: all 273 questions in the numbered tests and the AP, CSCA, ACT and real SAT sets show their solution under "The recipe" in the answer review — the steps, and why the tempting wrong answer is wrong.
 - **Results and leaderboard**: score trend per section, weakest topics, answer review, and a leaderboard by best total, questions answered, streak or Hard Files solved.
 - **Accounts**: students sign up with name, username and password. Forgotten passwords are reset by the teacher.
 - **Admin Panel** (the teacher): analytics (overview, activity heatmap, tests & content, a page per student), add and edit questions, reset student passwords, delete students, CSV export, full backup and restore, sample data.
@@ -53,6 +55,7 @@ js/                     the website (JavaScript)
   questions*.js         question templates and hand-written questions
   figures.js            SVG diagrams for questions
   exams-data.js         the AP, CSCA and ACT practice sets and the country guide
+  tests-data.js         the numbered Digital SAT Math tests (Test 1, Test 2, ...)
   explanations.js       the worked solution for every practice-set question
   store.js              data layer: talks to the C++ server, or uses localStorage without it
   sample.js             sample students for demos

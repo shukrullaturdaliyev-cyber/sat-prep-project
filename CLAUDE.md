@@ -36,7 +36,7 @@ falls back to browser mode. The pages are the same in both modes.
 
 ## 4. Files
 ```
-index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=28)
+index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=29)
 css/style.css         all styles (light/dark tokens on :root and [data-theme]; brand background vars
                       --brand-bg / --brand-side; landing (.land*) is always dark navy)
 js/util.js            helpers: U.escapeHtml, U.fmtDate, U.makePassword / U.checkPassword (salt + 2000x SHA-256, same as C++)
@@ -58,6 +58,11 @@ js/app.js             router (hash routes), all pages, test runner. Key parts:
 js/real-tests.js      PracticeTests registry + LaTeX->HTML (KaTeX loaded on demand) + Exams catalog API
 js/real-tests-data.js the 2 real SAT exams (do not edit by hand)
 js/exams-data.js      Exams.add([...catalog...]); PracticeTests.add(...) per AP/CSCA/ACT set; country guide
+js/tests-data.js      the numbered Digital SAT Math tests (Test 1, Test 2, ...). One PracticeTests.add per
+                      test, two modules in one call ({module:1, of:2, modules:[m1, m2]}). 'mc' questions
+                      carry four choices and a letter; any other type (use 'spr') is a grid-in whose answer
+                      is a string, or several separated by ';'. The 5th field is the list of figure paths
+                      that the stem's \begin{tikzpicture} blocks pull in, e.g. ['img/tests/<file>.svg'].
 js/explanations.js    the worked solution for every fixed practice-set question (230 of 230), keyed
                       Explanations.add('<test key>', <module>, { <question number>: '<html>' })
 js/universities.js    Unis.match(): likely / target / reach / far / open from SAT, ACT, AP, national test
@@ -92,12 +97,13 @@ PracticeTests.add('<collection>', {test:'ACT Math · Sample Exam', exam:'act', s
   section; anything else goes to rw.
 - `tex:true`: stems and choices are LaTeX in `$...$`. When `tex:false`, `extra` is the passage HTML
   (tables use `<table class="data">`).
-- Answers are A–D. Write the worked solution in `js/explanations.js`, keyed by test key, module and
+- Answers are A–D for `mc`; a grid-in (`spr`) takes `null` choices and a string answer. Write the worked
+  solution in `js/explanations.js`, keyed by test key, module and
   question number (see section 5a). Every one of the 230 questions has one, so keep it that way.
 - `exam` must match an `Exams` catalog id. On the exam page, a set's name is shown without
   " · Practice Set 1" or " · Sample Exam", plus a "Sample exam" badge.
 - **Check every new set by taking it in the preview and scoring 100%.** Answer keys get checked twice.
-- Current totals: 14 exams covered, 18 practice sets (16 original + 2 real SAT), 230 questions
+- Current totals: 14 exams covered, 19 practice sets (16 original + 2 real SAT + Test 1), 273 questions
   (181 original), 11 countries, 43 universities. The landing page counts these from the data.
 
 ## 5a. Explanations (worked solutions)

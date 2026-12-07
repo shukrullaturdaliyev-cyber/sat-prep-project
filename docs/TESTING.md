@@ -195,3 +195,30 @@ still scatters and settles under the cursor, and the page still logs no JavaScri
 
 Browsers with no WebGL, no `ANGLE_instanced_arrays` and no vertex texture units take the same path
 as reduced motion: the plain number stays and nothing else on the page changes.
+
+## Test 1 (Digital SAT Math, two modules)
+
+Transcribed from the two supplied PDFs on 7 December 2026 and checked by taking it in the browser.
+
+| check | expected | actual | |
+|---|---|---|---|
+| both modules load | 22 + 21 questions, Math section, LaTeX on | 22 + 21, `section: math`, `tex: true` | PASS |
+| question types | multiple choice and grid-in as in the papers | M1 has 4 grid-ins (Q2, 7, 9, 13), M2 has 4 (Q3, 9, 16, 19) | PASS |
+| grid-in answers parse | including the negative one | `32, 140, 44, 62` and `-120, 25, 12, 105` all read back as numbers | PASS |
+| figures | the one figure renders, no `[figure]` placeholder anywhere | 1 figure drawn from `img/tests/test-1-m1-q13.svg`, 0 placeholders | PASS |
+| tables | stems and answer choices that are tables render as tables | 2 in module 1 (one stem, one set of four choices), 1 in module 2 | PASS |
+| worked solutions | one per question | 43 of 43, none falling back to the placeholder | PASS |
+| **taking the test** | **answering with the recorded key scores 100%** | **43 correct, 0 incorrect, 0 omitted** | **PASS** |
+| console | no JavaScript errors | none (only the usual `/api/state` 404 in browser-only mode) | PASS |
+
+`node tools/check-explanations.mjs` now reports **273 of 273** questions with a worked solution.
+
+Two notes on the source papers, both reported to the owner rather than patched over:
+
+- **Module 2, question 14** (the line graph) is left out for now. The graph drawn in the PDF passes
+  through `(0, -2)` and `(10, 4)`, so it is `y = 0.6x - 2`. Since that graph is `y = g(x) - 10`, the
+  function is `g(x) = 0.6x + 8`, and none of the four choices says that. Module 2 therefore holds 21
+  questions until the owner decides which way to correct it.
+- **Module 2, question 1**, choice D printed with a missing glyph (`-15a? + 6a`). It is recorded as
+  `-15a^6 + 6a`, the result of multiplying the two `a^3` terms, which is the distractor the question
+  is built around. It is not the answer either way.

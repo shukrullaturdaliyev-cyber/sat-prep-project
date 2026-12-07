@@ -7,7 +7,7 @@
   // ---------------- LaTeX -> HTML ----------------
   // Math is left as raw LaTeX inside <span class="tex"> and drawn by KaTeX when it reaches the page,
   // so saved attempts stay small. Tables (tabular) become HTML tables; TikZ figures use the supplied image.
-  const TOKEN = /\\begin\{center\}([\s\S]*?)\\end\{center\}|\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}|\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}|\\\[([\s\S]*?)\\\]|\$([^$]+)\$|\\\\(?:\[[^\]]*\])?|\{,\}|\n/g;
+  const TOKEN = /\\\$|\\begin\{center\}([\s\S]*?)\\end\{center\}|\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}|\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}|\\\[([\s\S]*?)\\\]|\$([^$]+)\$|\\\\(?:\[[^\]]*\])?|\{,\}|\n/g;
   function toHtml(src, figs, state = { fig: 0 }) {
     let out = '', last = 0, m;
     TOKEN.lastIndex = 0;
@@ -15,7 +15,8 @@
     while ((m = re.exec(src))) {
       out += text(src.slice(last, m.index)); last = re.lastIndex;
       const t = m[0];
-      if (t.startsWith('\\begin{center}')) out += `<div class="tex-center">${toHtml(m[1], figs, state)}</div>`;
+      if (t === '\\$') out += '$';              // \$ is a dollar sign, not the start of math
+      else if (t.startsWith('\\begin{center}')) out += `<div class="tex-center">${toHtml(m[1], figs, state)}</div>`;
       else if (t.startsWith('\\begin{tikzpicture}')) {
         const url = (figs || [])[state.fig++];
         out += url ? `<img class="tex-fig" src="${esc(url)}" alt="Figure for this question">` : '<div class="muted small">[figure]</div>';

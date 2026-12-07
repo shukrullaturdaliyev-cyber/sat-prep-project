@@ -10,7 +10,7 @@ ctx.window = ctx;
 ctx.globalThis = ctx;
 ctx.document = undefined;
 ctx.U = { escapeHtml: (s) => String(s), parseGrid: (s) => parseFloat(s) };
-for (const f of ['js/real-tests.js', 'js/real-tests-data.js', 'js/exams-data.js', 'js/explanations.js']) {
+for (const f of ['js/real-tests.js', 'js/real-tests-data.js', 'js/tests-data.js', 'js/exams-data.js', 'js/explanations.js']) {
   runInNewContext(readFileSync(f, 'utf8'), ctx, { filename: f });
 }
 const { PracticeTests, Explanations } = ctx;
