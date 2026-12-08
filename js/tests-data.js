@@ -6,7 +6,7 @@
 PracticeTests.add('Digital SAT', {
   test: 'Test 1', subject: 'math', module: 1, of: 2, modules: [
 
-    { name: 'Test 1 | Math Module 1', min: 35, q: [
+    { name: 'Math Module 1', min: 35, q: [
       ['mc', '\\begin{center}$33,\\ 34,\\ 38,\\ 41,\\ 43,\\ 44,\\ 47$\\end{center}\nWhich of the following is the median of the data listed above?',
         ['$38$', '$40$', '$41$', '$42$'], 'C'],
       ['spr', 'What is the value of the solution to the equation $22 = y - 10$?', null, '32'],
@@ -53,7 +53,7 @@ PracticeTests.add('Digital SAT', {
         ['$\\frac{33}{65}$', '$\\frac{33}{56}$', '$\\frac{56}{65}$', '$\\frac{65}{33}$'], 'A'],
     ] },
 
-    { name: 'Test 1 | Math Module 2', min: 35, q: [
+    { name: 'Math Module 2', min: 35, q: [
       ['mc', 'Which of the following is equivalent to $3a^3 - 5a^3 + 6a$?',
         ['$-2a^3 + 6a$', '$3a^3 + a$', '$4a$', '$-15a^6 + 6a$'], 'A'],
       ['mc', 'In a shipment of 45,000,000 shirts, 4,950,000 are white. What percentage of the shirts are white shirts?',

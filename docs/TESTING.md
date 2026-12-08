@@ -133,8 +133,8 @@ found, so it can be wired into a pre-push check. Add `--missing` to list the gap
 Result on 6 December 2026:
 
 ```
-ok    22/ 22  September 2026  2026-november-v1
-ok    27/ 27  September 2026  2026-september-hard-english-int-v1
+ok    22/ 22  Digital SAT     2026-november-v1
+ok    27/ 27  Digital SAT     2026-september-hard-english-int-v1
 ok    12/ 12  AP              ap-precalculus-practice-set-1
 ok    12/ 12  AP              ap-calculus-ab-practice-set-1
 ok    12/ 12  AP              ap-calculus-bc-practice-set-1
@@ -223,3 +223,20 @@ Two notes on the source papers, both reported to the owner rather than patched o
 - **Module 2, question 1**, choice D printed with a missing glyph (`-15a? + 6a`). It is recorded as
   `-15a^6 + 6a`, the result of multiplying the two `a^3` terms, which is the distractor the question
   is built around. It is not the answer either way.
+
+### Practice-test page grouping (v=30)
+
+The page groups the real-test cards by collection and heads each group
+`Real practice tests · <collection>`. Two cosmetic fixes, at the owner's request:
+
+| Check | Expected | Result | |
+|---|---|---|---|
+| one heading | every Digital SAT set shares the collection `Digital SAT` | 1 heading, was 2 (`September 2026` and `Digital SAT`) | PASS |
+| all three cards present | the two 2026 sets and Test 1 under that one heading | 3 cards | PASS |
+| module names | no test name repeated inside its own card | `Module 1: Math Module 1`, was `Module 1: Test 1 \| Math Module 1` | PASS |
+| still startable | Test 1 runs from the card | `Question 1 of 22` | PASS |
+| console | no JavaScript errors | none | PASS |
+
+Both changes touch display strings only. `PracticeTests.add` derives a set's `key` from the test
+name alone (`slug(j.test)`), not the collection, so saved attempts and the `Explanations` lookups
+are unaffected — the diff is four strings and a comment, with no question or answer data changed.
