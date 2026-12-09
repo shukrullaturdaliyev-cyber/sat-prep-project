@@ -36,7 +36,7 @@ falls back to browser mode. The pages are the same in both modes.
 
 ## 4. Files
 ```
-index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=30)
+index.html            page shell; every script/css link has a cache-bust ?v=N (currently v=31)
 css/style.css         all styles (light/dark tokens on :root and [data-theme]; brand background vars
                       --brand-bg / --brand-side; landing (.land*) is always dark navy)
 js/util.js            helpers: U.escapeHtml, U.fmtDate, U.makePassword / U.checkPassword (salt + 2000x SHA-256, same as C++)

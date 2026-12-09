@@ -780,6 +780,14 @@
     document.querySelectorAll('.kind input').forEach((r) => r.addEventListener('change', () => { document.querySelectorAll('.kind').forEach((l) => l.classList.toggle('on', l.contains(r) && r.checked)); }));
   }
 
+  // A test must never begin on a single click: pick timed or untimed first, then press Start.
+  function startChoice(key, inline) {
+    return `<div class="start-opt${inline ? ' inline' : ''}">
+      <label class="timed-opt"><input type="checkbox" class="timed-chk" checked> <span><b>Timed</b> <span class="muted">\u00b7 like test day</span></span></label>
+      <button class="btn btn-accent${inline ? ' btn-sm' : ''}" data-act="start-real" data-key="${esc(key)}">Start test</button>
+    </div>`;
+  }
+
   // Real practice tests: fixed modules taken from real exams, grouped by collection (e.g. "September 2026").
   function realTestsHtml(busy) {
     const list = PracticeTests.list().filter((t) => !t.exam); if (!list.length) return '';
@@ -795,7 +803,7 @@
           <div class="small muted">${ns.map((n) => `Module ${n}: ${esc(t.modules[n].name)}`).join('<br>')}</div>
           <div class="small">${qn} questions · ${min} min</div>
           <div class="row">${busy ? `<span class="small muted">Finish or discard the test in progress first.</span>`
-            : `<button class="btn btn-accent" data-act="start-real" data-key="${esc(t.key)}" data-timed="1">Start timed</button><button class="btn btn-ghost" data-act="start-real" data-key="${esc(t.key)}" data-timed="0">Untimed</button>`}</div>
+            : startChoice(t.key, false)}</div>
         </div>`;
       }).join('')}</div>`).join('');
   }
@@ -817,7 +825,7 @@
       </details>
       ${sets.length ? sets.map((t) => { const ns = PracticeTests.moduleNumbers(t), qn = ns.reduce((a, n) => a + t.modules[n].q.length, 0), min = ns.reduce((a, n) => a + t.modules[n].min, 0);
         return `<div class="exam-set"><div><span class="badge sample">Sample exam</span><b>${esc(t.name.replace(/ · (Practice Set 1|Sample Exam)$/, ''))}</b><div class="small muted">${qn} questions · ${min} min ${setStats(u, t.key)}</div></div>
-          <div class="row">${busy ? `<span class="small muted">Finish the test in progress first</span>` : `<button class="btn btn-accent btn-sm" data-act="start-real" data-key="${esc(t.key)}" data-timed="1">Start timed</button><button class="btn btn-ghost btn-sm" data-act="start-real" data-key="${esc(t.key)}" data-timed="0">Untimed</button>`}</div></div>`; }).join('')
+          <div class="row">${busy ? `<span class="small muted">Finish the test in progress first</span>` : startChoice(t.key, true)}</div></div>`; }).join('')
         : `<div class="small muted">Practice set coming soon. Use the official page for sample questions.</div>`}
     </div>`;
   }
@@ -2010,7 +2018,7 @@ ${countries.length ? `<div class="field"><label>Countries abroad you are interes
     'close-modal': closeModal,
     'close-modal-back': (el, e) => { if (e.target === el) closeModal(); },
     reference: referenceSheet,
-    'start-real': (el) => startRealTest(el.dataset.key, el.dataset.timed === '1'),
+    'start-real': (el) => { const box = el.closest('.start-opt'), chk = box && box.querySelector('.timed-chk'); startRealTest(el.dataset.key, chk ? chk.checked : true); },
     'start-test': () => startTest(document.getElementById('timedChk').checked, (document.querySelector('.kind input:checked') || {}).value || 'full'),
     'set-plan': planModal,
     'save-plan': () => { const u = Store.user(); u.testDate = document.getElementById('planDate').value || null; u.targetScore = +document.getElementById('planGoal').value || null; Store.save(); closeModal(); render(); },

@@ -434,6 +434,13 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent-text); }
 .kind span { font-size: .82rem; color: var(--muted); }
 .kind.on { border-color: var(--accent-text); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
 .kind:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Timed / untimed choice and its own Start button, so a test never starts on one click. */
+.start-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.start-opt.inline { flex-direction: row; align-items: center; gap: 16px; }
+.timed-opt { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.timed-opt input { width: 17px; height: 17px; cursor: pointer; }
+.start-opt.inline .timed-opt { font-size: .9rem; }
+
 .howto { border-top: 1px solid var(--line); padding-top: 14px; }
 .howto summary { cursor: pointer; font-weight: 600; }
 .howto p { color: var(--muted); margin-top: 8px; }

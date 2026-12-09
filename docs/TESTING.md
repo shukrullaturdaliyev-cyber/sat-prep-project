@@ -240,3 +240,20 @@ The page groups the real-test cards by collection and heads each group
 Both changes touch display strings only. `PracticeTests.add` derives a set's `key` from the test
 name alone (`slug(j.test)`), not the collection, so saved attempts and the `Explanations` lookups
 are unaffected — the diff is four strings and a comment, with no question or answer data changed.
+
+## Starting a practice test: choose first, then start (v=31)
+
+The real-test and sample-exam cards used to carry two buttons, **Start timed** and **Untimed**, so the
+test began on the first click. They now show a **Timed** checkbox and a single **Start test** button,
+matching the adaptive-test card at the top of the same page. Checked in a browser at v=31:
+
+| Check | Result |
+|---|---|
+| Test 1 card shows one button | PASS - `Start test`, with a `Timed - like test day` checkbox above it |
+| Timed is the default | PASS - checkbox checked on render |
+| Clicking the checkbox does not start the test | PASS - hash stays at `#/tests`, box toggles to unchecked |
+| Start test, box checked | PASS - goes to `#/test`, header reads `Timed - 0/22 answered`, timer counting from 34:58 |
+| Start test, box unchecked | PASS - header reads `Untimed - 0/22 answered`, no countdown |
+| Sample-exam rows (AP/CSCA/ACT) | PASS - same control inline, row does not overflow its card |
+| 390 px width | PASS - no sideways scroll on `#/tests` or `#/exams` |
+| Console | PASS - no errors on either page |
