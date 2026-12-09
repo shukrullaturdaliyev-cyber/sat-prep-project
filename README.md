@@ -196,7 +196,6 @@ The password-hash test uses a value computed by the browser's own code in `js/ut
 - **Estimated scores**: scores are estimated from raw correct answers and the Module 2 route. They are not official College Board scaling.
 
 ## Credits
-- **AI assistance**: the C++ server (`server/`: all source files, the Makefile and the tests), the server-mode code in `js/store.js` and `js/sample.js`, and the related changes in `js/app.js` were written with help from Claude, Anthropic's AI assistant, in December 2026. Each C++ file says so in a comment at the top.
 - **SHA-256**: implemented from the NIST standard FIPS 180-4, *Secure Hash Standard*, https://csrc.nist.gov/pubs/fips/180-4/upd1/final
 - **Desmos**: the graphing calculator, https://www.desmos.com/api
 - **Particle effect**: the technique in `js/particles.js` (instanced quads driven by an image's pixels, with a

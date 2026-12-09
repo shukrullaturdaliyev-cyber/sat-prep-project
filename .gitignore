@@ -6,3 +6,4 @@ node_modules/
 server/sat-server
 server/unit-tests
 server/data/
+docs/exhibition/*.zip
