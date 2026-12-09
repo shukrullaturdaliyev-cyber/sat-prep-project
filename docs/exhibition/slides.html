@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SAT Prep — project slides</title>
+<style>
+  /* 16:9 slides, 338.67 x 190.5 mm (the standard widescreen size). One .slide = one page. */
+  @page { size: 338.67mm 190.5mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #15181d; background: #fff;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .slide { width: 338.67mm; height: 190.5mm; padding: 18mm 22mm; position: relative;
+           page-break-after: always; break-after: page; overflow: hidden;
+           display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+
+  h1 { font-size: 54pt; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
+  h2 { font-size: 34pt; font-weight: 800; letter-spacing: -.01em; margin-bottom: 7mm;
+       color: #15181d; border-bottom: 1.2mm solid #e0623a; padding-bottom: 3mm; }
+  h3 { font-size: 20pt; font-weight: 700; margin-bottom: 2.5mm; color: #e0623a; }
+  p, li { font-size: 18pt; line-height: 1.45; }
+  ul { list-style: none; }
+  li { padding-left: 8mm; position: relative; margin-bottom: 3.5mm; }
+  li::before { content: "\25B8"; color: #e0623a; position: absolute; left: 0; }
+  code, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  code { font-size: 16pt; color: #7a4a33; }
+  b.hi { color: #e0623a; }
+  .num { position: absolute; right: 12mm; bottom: 8mm; font-size: 12pt; color: #8b93a3; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; flex: 1; align-content: start; }
+  .lead { font-size: 22pt; color: #434a59; line-height: 1.4; }
+
+  /* title slide */
+  .title { background: #15181d; color: #fff; justify-content: center; }
+  .title h1 { font-size: 78pt; }
+  .title h1 .dot { color: #e0623a; }
+  .title .sub { font-size: 26pt; color: #c3cad6; margin-top: 6mm; }
+  .title .meta { font-size: 18pt; color: #8b93a3; margin-top: 14mm; line-height: 1.6; }
+  .fill { background: #ffe9c9; color: #15181d; padding: 0 2mm; border-radius: 1mm; }
+
+  /* code block */
+  pre { background: #f4f6fa; border-left: 1.5mm solid #e0623a; border-radius: 0 2mm 2mm 0;
+        padding: 5mm 6mm; font-family: "SF Mono", Menlo, Consolas, monospace;
+        font-size: 13.5pt; line-height: 1.45; overflow: hidden; white-space: pre; }
+  pre .c { color: #8b93a3; }
+  pre .k { color: #b1431b; font-weight: 700; }
+  pre.tight { font-size: 11.5pt; line-height: 1.38; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin-top: auto; }
+  .stat { background: #15181d; color: #fff; border-radius: 3mm; padding: 6mm 4mm; text-align: center; }
+  .stat b { display: block; font-size: 40pt; line-height: 1; color: #ffb38a; font-weight: 800; }
+  .stat span { font-size: 14pt; color: #d6dae2; display: block; margin-top: 2mm; }
+
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 3mm 4mm; font-size: 16pt; border-bottom: .3mm solid #d4dae4; }
+  th { color: #e0623a; text-transform: uppercase; letter-spacing: .05em; font-size: 13pt; }
+  td.mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14pt; }
+
+  .shot { width: 100%; border: .4mm solid #c9cfda; border-radius: 2mm; display: block; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <h1>SAT Prep<span class="dot">.</span></h1>
+  <div class="sub">A Digital SAT practice platform with a C++ server</div>
+  <div class="meta">
+    Team <span class="fill">[TEAM NAME]</span><br>
+    Shukrullo Turdaliyev &#183; ID <span class="fill">[STUDENT ID]</span><br>
+    Project Exhibition &#183; 10 December 2026
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>The problem</h2>
+  <div class="two">
+    <div>
+      <h3>For the student</h3>
+      <ul>
+        <li>Needs timed practice that feels like the real Digital SAT.</li>
+        <li>Needs to know <i>which</i> skills are weak, not just a score.</li>
+      </ul>
+      <h3 style="margin-top:8mm">For the teacher</h3>
+      <ul>
+        <li>Needs every student's progress in one place.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What was wrong with v1</h3>
+      <ul>
+        <li>All data lived in <b>each browser's</b> localStorage.</li>
+        <li>The teacher saw only students who used <b>her own computer</b>.</li>
+        <li>Anyone could open the Admin Panel by editing browser data.</li>
+      </ul>
+      <p style="margin-top:7mm"><b class="hi">Both problems are the same problem:</b> there was no server.</p>
+    </div>
+  </div>
+  <div class="num">2</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>The solution: a C++ server</h2>
+  <p class="lead" style="margin-bottom:8mm">One shared database on disk, and every permission decided on the
+     server instead of in the browser.</p>
+  <table>
+    <tr><th>Piece</th><th>File</th><th>What it does</th></tr>
+    <tr><td>HTTP</td><td class="mono">http.cpp</td><td>Sockets, reads requests, sends replies</td></tr>
+    <tr><td>Routes</td><td class="mono">api.cpp</td><td>Every API route, permission checks, ranking</td></tr>
+    <tr><td>Storage</td><td class="mono">database.cpp</td><td>students.txt, progress/*.json, custom.json</td></tr>
+    <tr><td>Accounts</td><td class="mono">auth.cpp</td><td>Hashing, username rules, sessions, rate limit</td></tr>
+    <tr><td>Hashing</td><td class="mono">sha256.cpp</td><td>SHA-256, from the NIST standard</td></tr>
+    <tr><td>JSON</td><td class="mono">json.cpp</td><td>Validity checker and string escaping</td></tr>
+  </table>
+  <div class="num">3</div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>How a request flows</h2>
+  <pre> Browser (JavaScript)                      C++ server                      Files
+ ─────────────────────                     ──────────────                  ─────────────────
+ GET /                           ────▶  serveStatic: index.html, js/, css/
+ POST /api/signup                ────▶  validate &#8594; salt + hash      ────▶  students.txt
+                                 ◀────  Set-Cookie: sid=&lt;random token&gt;
+ PUT /api/me   (progress JSON)   ────▶  session? valid JSON? in range?  ────▶  progress/&lt;user&gt;.json
+ GET /api/state                  ────▶  own progress (admin: everyone)
+                                 ◀────  leaderboard ranked with std::sort
+ PUT /api/admin/...              ────▶  isAdmin(request)?  else 403</pre>
+  <ul style="margin-top:8mm">
+    <li>If the server does not answer, the site falls back to browser-only mode, so it still works on a static host.</li>
+  </ul>
+  <div class="num">4</div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Passwords are never stored</h2>
+  <div class="two">
+    <div>
+      <ul>
+        <li>Each account gets its own <b>random salt</b>.</li>
+        <li>The salt is hashed in with the password, then re-hashed <b>2,000 more times</b>.</li>
+        <li>Only the salt and the final hash reach the disk.</li>
+        <li>Login hashes the attempt the same way and compares.</li>
+        <li>Six wrong tries in a row &#8594; <code>429</code>, locked for 30 seconds.</li>
+      </ul>
+    </div>
+    <div>
+      <pre><span class="c">// auth.cpp</span>
+std::string hashPassword(
+    <span class="k">const</span> std::string&amp; password,
+    <span class="k">const</span> std::string&amp; salt) {
+
+  std::string h = sha256Hex(salt + <span class="k">":"</span> + password);
+
+  <span class="c">// repeat to make guessing slower</span>
+  <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; 2000; i++)
+      h = sha256Hex(h + salt);
+
+  <span class="k">return</span> h;
+}</pre>
+    </div>
+  </div>
+  <div class="num">5</div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>Ranking the leaderboard</h2>
+  <div class="two">
+    <div>
+      <ul>
+        <li><code>std::sort</code> with a lambda comparator.</li>
+        <li>Best total first.</li>
+        <li>Ties fall through three more rules &#8212; section scores, then accuracy, then name &#8212; so the order is the same on every refresh.</li>
+        <li><code>std::max(&#8230;, 0)</code> means a student with no score yet sinks instead of counting as negative.</li>
+      </ul>
+    </div>
+    <div>
+      <pre><span class="c">// api.cpp - rankStudents</span>
+std::sort(ranked.begin(), ranked.end(),
+ [](<span class="k">const</span> Student&amp; a, <span class="k">const</span> Student&amp; b) {
+  <span class="k">if</span> (a.summary.bestTotal != b.summary.bestTotal)
+      <span class="k">return</span> a.summary.bestTotal &gt; b.summary.bestTotal;
+
+  <span class="k">const int</span> sA = std::max(a.summary.bestRW, 0)
+               + std::max(a.summary.bestMath, 0);
+  <span class="k">const int</span> sB = std::max(b.summary.bestRW, 0)
+               + std::max(b.summary.bestMath, 0);
+  <span class="k">if</span> (sA != sB) <span class="k">return</span> sA &gt; sB;
+
+  <span class="k">if</span> (a.summary.accuracy != b.summary.accuracy)
+      <span class="k">return</span> a.summary.accuracy &gt; b.summary.accuracy;
+  <span class="k">return</span> a.name &lt; b.name;
+ });</pre>
+    </div>
+  </div>
+  <div class="num">6</div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>Writing files safely</h2>
+  <div class="two">
+    <div>
+      <ul>
+        <li>A crash halfway through a write would leave a <b>half-written file</b> and lose a student's progress.</li>
+        <li>So every save writes to a temporary file first, then <b>renames</b> it over the real one.</li>
+        <li>Rename is atomic: the file is either the old one or the new one, never half of each.</li>
+      </ul>
+    </div>
+    <div>
+      <pre class="tight"><span class="c">// database.cpp</span>
+<span class="k">bool</span> Database::writeFileSafely(
+    <span class="k">const</span> std::string&amp; filePath,
+    <span class="k">const</span> std::string&amp; content) {
+
+  <span class="k">const</span> std::string temp = filePath + <span class="k">".tmp"</span>;
+  {
+    std::ofstream out(temp, std::ios::binary
+                          | std::ios::trunc);
+    <span class="k">if</span> (!out) <span class="k">return false</span>;
+    out &lt;&lt; content;
+    <span class="k">if</span> (!out) <span class="k">return false</span>;
+  }  <span class="c">// the file is closed here</span>
+
+  std::error_code ec;
+  fs::rename(temp, filePath, ec);
+  <span class="k">return</span> !ec;
+}</pre>
+    </div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>The program running</h2>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8mm; flex:1">
+    <div><img class="shot" src="shot-home.png" alt="Student home">
+         <p style="font-size:14pt;color:#434a59;margin-top:2mm">Student &#183; today's plan</p></div>
+    <div><img class="shot" src="shot-admin.png" alt="Teacher analytics">
+         <p style="font-size:14pt;color:#434a59;margin-top:2mm">Teacher &#183; class analytics</p></div>
+  </div>
+  <div class="num">8</div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>Testing</h2>
+  <div class="two" style="flex:none">
+    <div>
+      <h3>66 unit tests</h3>
+      <ul>
+        <li>SHA-256 against the published NIST vectors.</li>
+        <li>Username rules, name trimming, UTF-8 safety.</li>
+        <li>JSON checker on valid and broken input.</li>
+        <li>Leaderboard order, including ties.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>37 API tests</h3>
+      <ul>
+        <li>Signup, login, logout, saving progress.</li>
+        <li>A student calling an admin route &#8594; <code>403</code>.</li>
+        <li>A made-up cookie &#8594; <code>403</code>. A 9 MB body &#8594; <code>413</code>.</li>
+        <li>Impossible score 99999 is capped at 1600.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>66</b><span>unit tests</span></div>
+    <div class="stat"><b>37</b><span>API tests</span></div>
+    <div class="stat"><b>103</b><span>passing</span></div>
+    <div class="stat"><b>0</b><span>failing</span></div>
+  </div>
+  <div class="num">9</div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>Limits, and what I would do next</h2>
+  <div class="two">
+    <div>
+      <h3>Known limits</h3>
+      <ul>
+        <li>Plain HTTP &#8212; fine on a classroom network, needs an HTTPS proxy in public.</li>
+        <li>One request at a time: plenty for a class, not for thousands.</li>
+        <li>Sessions live in memory, so a restart logs everyone out.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Next</h3>
+      <ul>
+        <li>Put it behind HTTPS.</li>
+        <li>Handle requests on a thread pool.</li>
+        <li>Keep sessions on disk so restarts are invisible.</li>
+        <li>More numbered practice tests &#8212; Test 2, Test 3.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">10</div>
+</section>
+
+<!-- 11 -->
+<section class="slide title">
+  <h1 style="font-size:52pt">Thank you<span class="dot">.</span></h1>
+  <div class="sub" style="margin-top:8mm">Questions welcome &#8212; and you can try it right now.</div>
+  <div class="meta">
+    Code &#183; github.com/shukrullaturdaliyev-cyber/sat-prep-project<br>
+    Live &#183; shukrullaturdaliyev-cyber.github.io/sat-prep-project<br><br>
+    Build and run: <span class="mono" style="color:#ffb38a">cd server &amp;&amp; make &amp;&amp; ./sat-server</span>
+  </div>
+</section>
+
+</body>
+</html>

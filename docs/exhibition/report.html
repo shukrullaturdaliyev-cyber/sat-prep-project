@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SAT Prep — project report</title>
+<style>
+  @page { size: A4 portrait; margin: 22mm 20mm 20mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #1a1d23; font-size: 11pt; line-height: 1.55;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  h1, h2, h3, .sans { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  h1 { font-size: 26pt; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
+  h2 { font-size: 15pt; font-weight: 800; margin: 9mm 0 3.5mm; padding-bottom: 1.8mm;
+       border-bottom: .5mm solid #e0623a; break-after: avoid; }
+  h3 { font-size: 12pt; font-weight: 700; margin: 5mm 0 2mm; color: #b1431b; break-after: avoid; }
+  p { margin-bottom: 3mm; text-align: justify; }
+  ul, ol { margin: 0 0 3.5mm 6mm; }
+  li { margin-bottom: 1.6mm; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9.5pt;
+         background: #f2f4f8; padding: .3mm 1mm; border-radius: 1mm; }
+  pre { background: #f4f6fa; border-left: 1mm solid #e0623a; padding: 3.5mm 4.5mm; margin: 3mm 0 4mm;
+        font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9pt; line-height: 1.45;
+        white-space: pre; overflow: hidden; break-inside: avoid; }
+  pre { font-size: 8.6pt; }
+  table { border-collapse: collapse; width: 100%; margin: 3mm 0 4.5mm; break-inside: avoid; }
+  th, td { text-align: left; padding: 2mm 2.5mm; border-bottom: .25mm solid #cfd6e1;
+           font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5pt; vertical-align: top; }
+  th { background: #f2f4f8; font-weight: 700; border-bottom: .4mm solid #9aa4b4; }
+  td.mono, th.mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; }
+  figure { margin: 4mm 0 5mm; break-inside: avoid; }
+  figure img { width: 100%; border: .3mm solid #c9cfda; border-radius: 1.5mm; display: block; }
+  figcaption { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.5pt;
+               color: #555d6b; margin-top: 1.5mm; }
+  pre.flow { font-size: 7.6pt; line-height: 1.5; }
+  .note { background: #fff6ef; border: .3mm solid #f0b48f; border-radius: 2mm; padding: 4mm 5mm; margin: 4mm 0; }
+  .note p:last-child { margin-bottom: 0; }
+  .fill { background: #ffe9c9; border-bottom: .4mm solid #e0623a; padding: 0 1mm; }
+
+  /* cover */
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center;
+           break-after: page; text-align: left; }
+  .cover h1 { font-size: 40pt; }
+  .cover .dot { color: #e0623a; }
+  .cover .sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 15pt;
+                color: #434a59; margin-top: 5mm; }
+  .cover .rule { height: 1.6mm; background: #e0623a; width: 60mm; margin: 10mm 0; }
+  .cover dl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.9; }
+  .cover dt { display: inline-block; width: 38mm; color: #6b7382; }
+  .cover dd { display: inline; }
+  .cover dd::after { content: "\A"; white-space: pre; }
+
+  .toc { break-after: page; }
+  .toc ol { list-style: none; margin-left: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .toc li { font-size: 10.5pt; padding: 1.6mm 0; border-bottom: .2mm dotted #c6ccd8; }
+  .toc li b { display: inline-block; width: 10mm; color: #e0623a; }
+</style>
+</head>
+<body>
+
+<!-- ============== COVER ============== -->
+<section class="cover">
+  <h1>SAT Prep<span class="dot">.</span></h1>
+  <div class="sub">A Digital SAT practice platform with a C++ server</div>
+  <div class="rule"></div>
+  <dl>
+    <dt>Team</dt><dd><span class="fill">[TEAM NAME]</span></dd>
+    <dt>Student</dt><dd>Shukrullo Turdaliyev</dd>
+    <dt>Student ID</dt><dd><span class="fill">[STUDENT ID]</span></dd>
+    <dt>Course</dt><dd><span class="fill">[COURSE NAME / CODE]</span></dd>
+    <dt>Instructor</dt><dd><span class="fill">[INSTRUCTOR]</span></dd>
+    <dt>Date</dt><dd>9 December 2026</dd>
+    <dt>Repository</dt><dd>github.com/shukrullaturdaliyev-cyber/sat-prep-project</dd>
+    <dt>Live site</dt><dd>shukrullaturdaliyev-cyber.github.io/sat-prep-project</dd>
+  </dl>
+</section>
+
+<!-- ============== CONTENTS ============== -->
+<section class="toc">
+  <h2 style="margin-top:0">Contents</h2>
+  <ol>
+    <li><b>1</b> Introduction and the problem</li>
+    <li><b>2</b> Objectives</li>
+    <li><b>3</b> System design</li>
+    <li><b>4</b> Implementation and C++ concepts used</li>
+    <li><b>5</b> How data is stored</li>
+    <li><b>6</b> Security</li>
+    <li><b>7</b> Testing</li>
+    <li><b>8</b> Feedback from classmates</li>
+    <li><b>9</b> Limitations and future work</li>
+    <li><b>10</b> Conclusion</li>
+    <li><b>11</b> References and credits</li>
+  </ol>
+</section>
+
+<!-- ============== 1 ============== -->
+<h2>1 &nbsp; Introduction and the problem</h2>
+<p>SAT Prep is a practice platform for the Digital SAT, together with the AP, CSCA and ACT exams that
+students in Uzbekistan use when applying abroad. A student can sit a full adaptive practice test, drill one
+skill at a time, work through a log of their own mistakes and see a worked solution for every question. A
+teacher can see the whole class in one place.</p>
+
+<p>The first version of the site was written entirely in the browser, in HTML, CSS and JavaScript, and every
+student's work was kept in that browser's <code>localStorage</code>. That worked for a single student on a
+single machine, and it failed in two ways as soon as a class used it:</p>
+
+<ol>
+  <li><b>The teacher could not see the class.</b> Because each browser held its own copy of the data, the
+      Admin Panel only ever listed students who had used the teacher's own computer. A student working at
+      home was invisible.</li>
+  <li><b>Nothing was actually protected.</b> The check for "is this user an administrator" ran in the
+      browser, where the user can change it. Anyone who knew how to open the developer tools could edit the
+      stored data and open the Admin Panel.</li>
+</ol>
+
+<p>Both of these are the same problem: there was no server. Data that is meant to be shared cannot live in
+one browser, and a permission that is meant to be enforced cannot be decided by the machine it is meant to
+restrict. This project adds a server, written in C++, which owns the data and makes every decision about who
+may see or change it.</p>
+
+<!-- ============== 2 ============== -->
+<h2>2 &nbsp; Objectives</h2>
+<table>
+  <tr><th style="width:8mm">#</th><th>Objective</th><th style="width:26mm">Met?</th></tr>
+  <tr><td>1</td><td>One shared database, so the teacher sees every student from any computer</td><td>Yes</td></tr>
+  <tr><td>2</td><td>Permissions checked on the server, not in the browser</td><td>Yes</td></tr>
+  <tr><td>3</td><td>Passwords stored so that reading the file does not reveal them</td><td>Yes</td></tr>
+  <tr><td>4</td><td>No data lost if the program stops in the middle of a save</td><td>Yes</td></tr>
+  <tr><td>5</td><td>The site still works with no server, for a student on a static host</td><td>Yes</td></tr>
+  <tr><td>6</td><td>Written in standard C++ with no external libraries</td><td>Yes</td></tr>
+  <tr><td>7</td><td>Automated tests that can be re-run after any change</td><td>Yes &#8212; 103 tests</td></tr>
+</table>
+
+<!-- ============== 3 ============== -->
+<h2>3 &nbsp; System design</h2>
+<p>The program is a single executable, <code>sat-server</code>, built from seven source files. It listens on
+a TCP port, answers HTTP requests, and keeps its data in plain files in a folder next to itself. The browser
+side is unchanged JavaScript; it simply talks to the server instead of to <code>localStorage</code>.</p>
+
+<h3>3.1 &nbsp; The modules</h3>
+<table>
+  <tr><th style="width:30mm">Module</th><th class="mono" style="width:30mm">Files</th><th>Responsibility</th><th style="width:16mm">Lines</th></tr>
+  <tr><td>HTTP</td><td class="mono">http.h/.cpp</td><td>Sockets, parsing a request, writing a reply</td><td>284</td></tr>
+  <tr><td>API</td><td class="mono">api.h/.cpp</td><td>Every route, every permission check, ranking, serving the site's files</td><td>482</td></tr>
+  <tr><td>Database</td><td class="mono">database.h/.cpp</td><td>Reading and writing the data files</td><td>273</td></tr>
+  <tr><td>Auth</td><td class="mono">auth.h/.cpp</td><td>Hashing, username rules, sessions, wrong-password limit</td><td>167</td></tr>
+  <tr><td>SHA-256</td><td class="mono">sha256.h/.cpp</td><td>The hash function itself</td><td>77</td></tr>
+  <tr><td>JSON</td><td class="mono">json.h/.cpp</td><td>Checking that incoming JSON is valid; escaping outgoing strings</td><td>158</td></tr>
+  <tr><td>Start-up</td><td class="mono">main.cpp</td><td>Command-line options, first-run admin set-up, starts the loop</td><td>162</td></tr>
+  <tr><td>Tests</td><td class="mono">unit_tests.cpp</td><td>66 unit tests</td><td>170</td></tr>
+</table>
+
+<h3>3.2 &nbsp; How a request flows</h3>
+<pre class="flow"> Browser (JavaScript)                 C++ server                      Files
+ ────────────────────                ──────────────                  ─────────────────
+ GET /                        ──▶  serveStatic: index.html, js/, css/
+ POST /api/signup             ──▶  validate → salt + hash      ──▶  students.txt
+                              ◀──  Set-Cookie: sid=&lt;token&gt;
+ PUT /api/me  (progress)      ──▶  session? valid JSON?        ──▶  progress/&lt;user&gt;.json
+ GET /api/state               ──▶  own progress (admin: all)
+                              ◀──  leaderboard via std::sort
+ POST /api/login (teacher)    ──▶  admin.txt hash check
+ PUT /api/admin/…             ──▶  isAdmin(request)? else 403  ──▶  custom.json</pre>
+
+<h3>3.3 &nbsp; Two modes, one site</h3>
+<p>At start-up the page asks the server for <code>/api/state</code>. If the server answers, the site runs in
+<i>server mode</i>. If nothing answers &#8212; the page was opened from a file, or hosted on a static host such
+as GitHub Pages &#8212; it falls back to the old <code>localStorage</code> behaviour. The same site therefore
+works in a classroom with a server and on a free static host without one.</p>
+
+<!-- ============== 4 ============== -->
+<h2>4 &nbsp; Implementation and C++ concepts used</h2>
+<table>
+  <tr><th style="width:52mm">Concept</th><th>Where it is used</th></tr>
+  <tr><td>Classes with private data</td><td><code>Database</code>, <code>Api</code>, <code>SessionStore</code>, <code>LoginLimiter</code>, <code>JsonChecker</code></td></tr>
+  <tr><td>Structures</td><td><code>Student</code>, <code>Summary</code>, <code>AdminAccount</code>, <code>Session</code>, <code>Request</code>, <code>Response</code>, <code>Options</code></td></tr>
+  <tr><td>Arrays and vectors</td><td>SHA-256 constants <code>K[64]</code> and state <code>h[8]</code>; <code>std::vector&lt;Student&gt;</code></td></tr>
+  <tr><td>Strings</td><td>URL decoding, form and cookie parsing, building JSON replies</td></tr>
+  <tr><td>File handling</td><td><code>std::ifstream</code> / <code>std::ofstream</code> over <code>students.txt</code>, <code>progress/*.json</code>, <code>admin.txt</code></td></tr>
+  <tr><td>Pointers and references</td><td><code>findStudent()</code> returns <code>Student*</code> or <code>nullptr</code>; <code>Api</code> holds a <code>Database&amp;</code></td></tr>
+  <tr><td>Functions and modules</td><td>Seven source files, each with a header declaring its interface</td></tr>
+  <tr><td>Loops and conditions</td><td>The request loop, the 64 rounds of SHA-256, input validation</td></tr>
+  <tr><td>Recursion</td><td><code>JsonChecker::value()</code> calls <code>object()</code> / <code>array()</code>, which call <code>value()</code> again</td></tr>
+  <tr><td>Sorting</td><td><code>Api::rankStudents</code> uses <code>std::sort</code> with a four-level comparator</td></tr>
+  <tr><td>Maps</td><td><code>std::map</code> for sessions, headers, cookies and the wrong-password counter</td></tr>
+  <tr><td>Bit operations</td><td>SHA-256 rotations, shifts and XORs</td></tr>
+  <tr><td>Error handling</td><td><code>try</code> / <code>catch</code> around number parsing; HTTP error codes; a cap on request size</td></tr>
+</table>
+
+<h3>4.1 &nbsp; Sorting the leaderboard</h3>
+<p>The leaderboard is the clearest example of a sorting algorithm in the project. <code>std::sort</code> is
+given a lambda comparator that answers one question: <i>should a come before b?</i> The comparator works
+through four rules in order, and only moves to the next rule when the current one is a tie. Without the later
+rules, students on equal scores would swap places unpredictably between refreshes, because
+<code>std::sort</code> is not stable.</p>
+<pre>std::vector&lt;Student&gt; Api::rankStudents(const std::vector&lt;Student&gt;&amp; students) {
+    std::vector&lt;Student&gt; ranked = students;
+    std::sort(ranked.begin(), ranked.end(), [](const Student&amp; a, const Student&amp; b) {
+        if (a.summary.bestTotal != b.summary.bestTotal) return a.summary.bestTotal &gt; b.summary.bestTotal;
+        const int sectionsA = std::max(a.summary.bestRW, 0) + std::max(a.summary.bestMath, 0);
+        const int sectionsB = std::max(b.summary.bestRW, 0) + std::max(b.summary.bestMath, 0);
+        if (sectionsA != sectionsB) return sectionsA &gt; sectionsB;
+        if (a.summary.accuracy != b.summary.accuracy) return a.summary.accuracy &gt; b.summary.accuracy;
+        return a.name &lt; b.name;
+    });
+    return ranked;
+}</pre>
+<p>The <code>std::max(&#8230;, 0)</code> matters. A student who has not taken a section yet stores
+<code>-1</code> for it. Added up directly, two missing sections would total <code>-2</code> and sort
+<i>below</i> a genuine zero, which is wrong but hard to notice; clamping at zero keeps unscored students at
+the bottom for the right reason.</p>
+
+<h3>4.2 &nbsp; Recursion in the JSON checker</h3>
+<p>The browser sends a student's whole progress as JSON. The server will not write it to disk without
+checking that it is well formed, because a truncated or malformed file would break the site on the next
+load. JSON nests arbitrarily &#8212; an array of objects containing arrays &#8212; so the checker is naturally
+recursive: <code>value()</code> dispatches to <code>object()</code> or <code>array()</code>, and each of
+those calls <code>value()</code> again for its members. A depth limit stops a maliciously deep document from
+exhausting the stack.</p>
+
+<!-- ============== 5 ============== -->
+<h2>5 &nbsp; How data is stored</h2>
+<p>There is no database engine. The data is plain files, which keeps the project in standard C++ with no
+dependencies and makes it easy to inspect and to back up.</p>
+<table>
+  <tr><th class="mono" style="width:46mm">File</th><th>Contents</th></tr>
+  <tr><td class="mono">students.txt</td><td>One line per student: name, username, salt, password hash, created date</td></tr>
+  <tr><td class="mono">progress/&lt;user&gt;.json</td><td>That student's attempts, scores, Hard Files progress, test in progress</td></tr>
+  <tr><td class="mono">custom.json</td><td>Questions the teacher added</td></tr>
+  <tr><td class="mono">admin.txt</td><td>The teacher's username, salt and password hash</td></tr>
+</table>
+
+<h3>5.1 &nbsp; Writing a file safely</h3>
+<p>If the program stopped halfway through writing a progress file, the student would be left with a
+half-written file and would lose their work. Every write therefore goes to a temporary file first and is then
+renamed over the real one. A rename is atomic: the file on disk is either entirely the old version or
+entirely the new one, never a mixture.</p>
+<pre>bool Database::writeFileSafely(const std::string&amp; filePath, const std::string&amp; content) {
+    const std::string temp = filePath + ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        if (!out) return false;
+        out &lt;&lt; content;
+        if (!out) return false;
+    }  // the file is closed here
+    std::error_code ec;
+    fs::rename(temp, filePath, ec);
+    return !ec;
+}</pre>
+<p>The inner braces matter: they close the <code>ofstream</code> before the rename, so the data is flushed
+to the temporary file first. Renaming a file that is still open would defeat the whole point.</p>
+
+<!-- ============== 6 ============== -->
+<h2>6 &nbsp; Security</h2>
+
+<h3>6.1 &nbsp; Passwords</h3>
+<p>A password is never written to disk. Each account gets a random salt; the salt and password are hashed
+together, and the result is re-hashed 2,000 more times. Only the salt and the final hash are stored, so
+reading <code>students.txt</code> does not reveal anybody's password, and two students who happen to choose
+the same password still get different hashes.</p>
+<pre>std::string hashPassword(const std::string&amp; password, const std::string&amp; salt) {
+    std::string h = sha256Hex(salt + ":" + password);
+    for (int i = 0; i &lt; 2000; i++) h = sha256Hex(h + salt);  // repeat to make guessing slower
+    return h;
+}</pre>
+<p>The repetition is deliberate. A single hash is fast, which helps an attacker who is trying millions of
+guesses; 2,000 rounds makes each guess 2,000 times more expensive while costing a real login almost nothing.</p>
+
+<h3>6.2 &nbsp; Sessions and permissions</h3>
+<ul>
+  <li>A successful login returns a random token in an <code>HttpOnly</code> cookie, so page scripts cannot
+      read it.</li>
+  <li>Every administrator route re-checks the admin session on the server. A student's cookie, or an invented
+      one, gets <code>403 Admin only</code>.</li>
+  <li>Six wrong passwords in a row return <code>429</code> and lock that username for 30 seconds.</li>
+  <li>Resetting a password ends that student's existing sessions.</li>
+  <li>Requests carrying another site's <code>Origin</code> header are refused.</li>
+  <li>Usernames are restricted to letters, digits and <code>. _ -</code>, and may not begin with a dot, so a
+      username can never escape the data folder when it is used as a file name.</li>
+  <li>A body larger than 8 MB is refused with <code>413</code>, and submitted scores are range-checked &#8212;
+      a claimed total of 99,999 is capped at 1600.</li>
+</ul>
+
+<!-- ============== 7 ============== -->
+<h2>7 &nbsp; Testing</h2>
+<p>Testing is automated so that it can be repeated after every change. <code>make test</code> builds the
+program, runs the unit tests, then starts the server on a spare port and runs the API tests against it.</p>
+
+<table>
+  <tr><th style="width:34mm">Suite</th><th>What it covers</th><th style="width:22mm">Result</th></tr>
+  <tr><td>Unit tests<br><span class="mono" style="font-size:8pt">tests/unit_tests.cpp</span></td>
+      <td>SHA-256 against the published NIST vectors; username rules; name trimming and UTF-8 safety;
+          the JSON checker on valid and broken input; leaderboard order including ties</td>
+      <td><b>66 passed<br>0 failed</b></td></tr>
+  <tr><td>API tests<br><span class="mono" style="font-size:8pt">tests/api_tests.sh</span></td>
+      <td>Signup, login, logout, saving progress; a student calling an admin route; a forged admin cookie;
+          a 9 MB body; an impossible score; password reset ending old sessions; cross-site requests</td>
+      <td><b>37 passed<br>0 failed</b></td></tr>
+</table>
+
+<p>A sample of the API tests, in the form recorded in <code>docs/TESTING.md</code>:</p>
+<table>
+  <tr><th style="width:8mm">#</th><th>Test</th><th style="width:40mm">Input</th><th style="width:40mm">Expected</th><th style="width:14mm">Result</th></tr>
+  <tr><td>15</td><td>Impossible score is capped at 1600</td><td class="mono">bestTotal=99999</td><td>200, <code>"bestTotal":1600</code></td><td>PASS</td></tr>
+  <tr><td>16</td><td>Student can't use admin actions</td><td class="mono">PUT /api/custom</td><td>403, <code>Admin only</code></td><td>PASS</td></tr>
+  <tr><td>17</td><td>Made-up admin cookie is refused</td><td class="mono">aid=0123456789abcdef</td><td>403, <code>Admin only</code></td><td>PASS</td></tr>
+  <tr><td>20</td><td>6th wrong try is blocked</td><td class="mono">6 wrong passwords</td><td>429, <code>Too many wrong passwords</code></td><td>PASS</td></tr>
+  <tr><td>24</td><td>Old session ends after reset</td><td class="mono">PUT /api/me, old cookie</td><td>401, <code>signed out</code></td><td>PASS</td></tr>
+  <tr><td>31</td><td>Request from another website</td><td class="mono">Origin: evil.example</td><td>403, <code>other websites</code></td><td>PASS</td></tr>
+  <tr><td>32</td><td>Body over 8 MB is refused</td><td class="mono">9 MB body</td><td>413, <code>Payload Too Large</code></td><td>PASS</td></tr>
+</table>
+
+<p>On the browser side, every one of the 274 questions in the practice sets is covered by a worked solution,
+which <code>tools/check-explanations.mjs</code> verifies, and each practice test is driven end to end in a
+headless browser with its recorded answer key to confirm it scores 100%.</p>
+
+<!-- ============== 8 ============== -->
+<h2>8 &nbsp; Feedback from classmates</h2>
+<div class="note">
+  <p><b class="sans">To be completed by the author before submission.</b></p>
+  <p>This section must record what your classmates actually said when they tried the program &#8212; it cannot
+  be written from the code. Fill in the table below with your own notes from the exhibition or from testing
+  with classmates beforehand, then delete this box.</p>
+</div>
+<table>
+  <tr><th style="width:34mm">Who tried it</th><th>What they said</th><th style="width:48mm">What I changed, or why not</th></tr>
+  <tr><td><span class="fill">[name]</span></td><td><span class="fill">[their comment]</span></td><td><span class="fill">[your response]</span></td></tr>
+  <tr><td><span class="fill">[name]</span></td><td><span class="fill">[their comment]</span></td><td><span class="fill">[your response]</span></td></tr>
+  <tr><td><span class="fill">[name]</span></td><td><span class="fill">[their comment]</span></td><td><span class="fill">[your response]</span></td></tr>
+  <tr><td><span class="fill">[name]</span></td><td><span class="fill">[their comment]</span></td><td><span class="fill">[your response]</span></td></tr>
+</table>
+
+<!-- ============== 9 ============== -->
+<h2>9 &nbsp; Limitations and future work</h2>
+<table>
+  <tr><th style="width:52mm">Limitation</th><th>Why it is acceptable now</th><th style="width:52mm">What I would do next</th></tr>
+  <tr><td>The server speaks plain HTTP</td><td>Fine on one computer or a classroom network</td><td>Put it behind an HTTPS proxy such as Caddy or nginx</td></tr>
+  <tr><td>One request is handled at a time</td><td>Plenty for a class of students</td><td>A thread pool, with the database guarded by a mutex</td></tr>
+  <tr><td>Sessions are kept in memory</td><td>Data on disk is safe; only logins are lost</td><td>Persist sessions so a restart is invisible</td></tr>
+  <tr><td>Browser-only mode is editable by the user</td><td>It is a fallback, not the real deployment</td><td>Make the server the only supported mode for real classes</td></tr>
+  <tr><td>Scores are estimated, not official</td><td>Derived from raw correct answers and the Module 2 route</td><td>Use published scaling tables if they become available</td></tr>
+</table>
+
+<!-- ============== 10 ============== -->
+<h2>10 &nbsp; Conclusion</h2>
+<p>The project set out to fix two faults that came from the same cause: a site with shared data and real
+permissions had no server. Adding one, written in standard C++ with no external libraries, fixed both. The
+teacher now sees every student from any computer, and no permission is decided anywhere the user can reach.
+Along the way the project needed a hash function, a JSON validator, a session store, a sorting comparator and
+a safe file-writing routine, which between them exercise most of the C++ taught on the course.</p>
+<p>The lesson I will keep is the one behind the Admin Panel bug: a check that runs on the machine it is meant
+to restrict is not a check at all. The second is smaller but just as practical &#8212; writing to a temporary
+file and renaming it costs one extra line and removes a whole class of data loss.</p>
+
+<!-- ============== 11 ============== -->
+<h2>11 &nbsp; References and credits</h2>
+<ul>
+  <li><b>SHA-256</b> implemented from NIST FIPS 180-4, <i>Secure Hash Standard</i>.
+      <span class="mono" style="font-size:8.5pt">https://csrc.nist.gov/pubs/fips/180-4/upd1/final</span></li>
+  <li><b>Desmos</b> calculator API, used in the Math section of practice tests (demo key).</li>
+  <li><b>AI assistance.</b> The C++ server (<code>server/</code>: all source files, the Makefile and the
+      tests), the server-mode code in <code>js/store.js</code> and <code>js/sample.js</code>, and the related
+      changes in <code>js/app.js</code> were written with help from Claude, Anthropic's AI assistant, in
+      December 2026. Each C++ file carries a comment saying so at the top.</li>
+  <li><b>Interactive particles.</b> The landing page's particle number is a dependency-free WebGL port of the
+      technique published by Bruno Imbrizi on Codrops; the simplex noise is Ashima Arts' implementation (MIT).</li>
+  <li><b>Not affiliated with the College Board.</b> SAT is a trademark of the College Board.</li>
+</ul>
+
+</body>
+</html>
