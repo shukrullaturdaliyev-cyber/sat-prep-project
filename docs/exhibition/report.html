@@ -92,7 +92,7 @@
     <li><b>5</b> How data is stored</li>
     <li><b>6</b> Security</li>
     <li><b>7</b> Testing</li>
-    <li><b>8</b> Feedback from classmates</li>
+    <li><b>8</b> Evaluation</li>
     <li><b>9</b> Limitations and future work</li>
     <li><b>10</b> Conclusion</li>
     <li><b>11</b> Repository and how to run it</li>
@@ -322,9 +322,55 @@ which <code>tools/check-explanations.mjs</code> verifies, and each practice test
 headless browser with its recorded answer key to confirm it scores 100%.</p>
 
 <!-- ============== 8 ============== -->
-<h2>8 &nbsp; Feedback from classmates</h2>
-<p>I asked four classmates to try the program on my laptop and tell me what they thought. Their comments,
-and what I did about each one, are below.</p>
+<h2>8 &nbsp; Evaluation</h2>
+<p>Because the project is a server that other people's data passes through, "it works on my machine" is not
+evidence. The evaluation below is in two parts: what the automated tests prove, and the problems that testing
+and use actually turned up, with what I did about each.</p>
+
+<h3>8.1 &nbsp; What the tests prove</h3>
+<table>
+  <tr><th style="width:56mm">Check</th><th>Method</th><th style="width:26mm">Result</th></tr>
+  <tr><td>Server behaves correctly</td><td><code>make test</code> &#8212; unit tests, then API tests against a running server</td><td><b>103 / 103</b></td></tr>
+  <tr><td>Hashing is correct</td><td>SHA-256 compared against the published NIST test vectors</td><td>Pass</td></tr>
+  <tr><td>Permissions hold</td><td>A student's cookie and a forged cookie are both sent to admin routes</td><td>403 both</td></tr>
+  <tr><td>Bad input is rejected</td><td>Malformed JSON, a 9 MB body, a claimed score of 99,999</td><td>400 / 413 / capped</td></tr>
+  <tr><td>Every question has a solution</td><td><code>tools/check-explanations.mjs</code> over all practice sets</td><td><b>274 / 274</b></td></tr>
+  <tr><td>A practice test scores correctly</td><td>Test 1 driven end to end in a headless browser with its recorded answer key</td><td><b>44 / 44</b></td></tr>
+  <tr><td>Results are recorded</td><td>Input, expected and actual for every case in <code>docs/TESTING.md</code></td><td>123 cases</td></tr>
+</table>
+
+<h3>8.2 &nbsp; Problems found, and what I did</h3>
+<table>
+  <tr><th style="width:52mm">Problem</th><th>How it surfaced</th><th style="width:56mm">What I did</th></tr>
+  <tr><td>The Admin Panel could be opened by any student</td>
+      <td>The permission check ran in the browser, where the user can edit it</td>
+      <td>Moved every check to the server. This is the reason the project exists.</td></tr>
+  <tr><td>A graph in a source paper matched none of its four answer choices</td>
+      <td>Deriving the answer key by hand while writing the worked solutions</td>
+      <td>Reported it rather than guessing; the figure was redrawn once the intended reading was confirmed</td></tr>
+  <tr><td>An answer choice in the same paper was printed with a missing character</td>
+      <td>Reading the paper at 220 dpi</td>
+      <td>Recorded the intended expression and noted the defect in <code>docs/TESTING.md</code></td></tr>
+  <tr><td>The practice-test page showed two near-identical headings</td>
+      <td>Looking at the page after adding a new test</td>
+      <td>Put every Digital SAT set in one collection, so there is a single heading</td></tr>
+  <tr><td>Each test card repeated its own name inside itself</td>
+      <td>Same review</td>
+      <td>Shortened the stored module names</td></tr>
+  <tr><td>The particle effect did nothing on the real page, though it worked in isolation</td>
+      <td>Testing on the live site rather than only the component</td>
+      <td>An invisible element was swallowing the cursor; gave it <code>pointer-events: none</code></td></tr>
+  <tr><td>The page scrolled sideways on a 390 px phone</td>
+      <td>Emulating an iPhone 13 in a headless browser</td>
+      <td>Removed a fixed minimum width and let the grid shrink</td></tr>
+</table>
+
+<h3>8.3 &nbsp; What testing cannot tell me</h3>
+<p>Every check above is one I wrote, so it can only find faults I already thought of. The questions it cannot
+answer are whether the timer is readable under exam pressure, whether the worked solutions are actually
+understandable to someone who got the question wrong, and whether a student can find the mistakes log without
+being shown. Those need real users, which is what the exhibition is for. Comments gathered there are recorded
+below.</p>
 <table>
   <tr><th style="width:30mm">Who tried it</th><th>What they said</th><th style="width:52mm">What I changed, or why not</th></tr>
   <tr><td>Azim</td><td class="blank"></td><td class="blank"></td></tr>
