@@ -33,6 +33,11 @@
   figcaption { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.5pt;
                color: #555d6b; margin-top: 1.5mm; }
   pre.flow { font-size: 7.6pt; line-height: 1.5; }
+  .repo { display: grid; grid-template-columns: 32mm 1fr; gap: 7mm; align-items: center;
+          background: #f6f8fb; border: .3mm solid #ccd4e0; border-radius: 2mm; padding: 5mm 6mm;
+          margin: 4mm 0 5mm; break-inside: avoid; }
+  .repo img { width: 32mm; height: 32mm; display: block; }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
   .note { background: #fff6ef; border: .3mm solid #f0b48f; border-radius: 2mm; padding: 4mm 5mm; margin: 4mm 0; }
   .note p:last-child { margin-bottom: 0; }
   td.blank { height: 15mm; background: repeating-linear-gradient(transparent, transparent 7mm, #dfe4ec 7mm, #dfe4ec 7.2mm); }
@@ -90,7 +95,8 @@
     <li><b>8</b> Feedback from classmates</li>
     <li><b>9</b> Limitations and future work</li>
     <li><b>10</b> Conclusion</li>
-    <li><b>11</b> References and credits</li>
+    <li><b>11</b> Repository and how to run it</li>
+    <li><b>12</b> References and credits</li>
   </ol>
 </section>
 
@@ -350,15 +356,48 @@ to restrict is not a check at all. The second is smaller but just as practical &
 file and renaming it costs one extra line and removes a whole class of data loss.</p>
 
 <!-- ============== 11 ============== -->
-<h2>11 &nbsp; References and credits</h2>
+<h2>11 &nbsp; Repository and how to run it</h2>
+<p>All of the source code for this project is public on GitHub. The repository holds the C++ server, the
+website, the question data, the tests and this report.</p>
+
+<div class="repo">
+  <img src="qr-github.svg" alt="QR code linking to the repository">
+  <div>
+    <p style="margin-bottom:2mm"><b class="sans" style="font-size:12pt">github.com/shukrullaturdaliyev-cyber/sat-prep-project</b></p>
+    <p style="margin-bottom:2mm">A running copy of the site is hosted from the same repository at<br>
+       <span class="mono" style="font-size:9pt">shukrullaturdaliyev-cyber.github.io/sat-prep-project</span></p>
+    <p style="margin-bottom:0">That hosted copy runs in browser-only mode, because GitHub Pages serves files
+       and cannot run a C++ program. To see the server itself, build and run it locally.</p>
+  </div>
+</div>
+
+<h3>11.1 &nbsp; Building and running</h3>
+<p>The server needs a C++17 compiler and <code>make</code>, and nothing else. On Linux or macOS:</p>
+<pre>git clone https://github.com/shukrullaturdaliyev-cyber/sat-prep-project
+cd sat-prep-project/server
+make                 # builds ./sat-server
+make test            # 66 unit tests, then 37 API tests against a live server
+./sat-server         # then open http://localhost:8080</pre>
+<p>On Windows the same commands work inside WSL. The first run asks for a teacher username and password and
+writes them to <code>admin.txt</code>; students then sign up through the website.</p>
+
+<h3>11.2 &nbsp; What is in the repository</h3>
+<table>
+  <tr><th class="mono" style="width:42mm">Path</th><th>Contents</th></tr>
+  <tr><td class="mono">server/src/</td><td>The seven C++ source files and their headers</td></tr>
+  <tr><td class="mono">server/tests/</td><td>66 unit tests and 37 API tests</td></tr>
+  <tr><td class="mono">server/Makefile</td><td>Build, run and test targets</td></tr>
+  <tr><td class="mono">js/, css/, index.html</td><td>The website</td></tr>
+  <tr><td class="mono">docs/TESTING.md</td><td>Every test with its input, expected and actual result</td></tr>
+  <tr><td class="mono">docs/exhibition/</td><td>This report, the poster and the slides</td></tr>
+</table>
+
+<!-- ============== 12 ============== -->
+<h2>12 &nbsp; References and credits</h2>
 <ul>
   <li><b>SHA-256</b> implemented from NIST FIPS 180-4, <i>Secure Hash Standard</i>.
       <span class="mono" style="font-size:8.5pt">https://csrc.nist.gov/pubs/fips/180-4/upd1/final</span></li>
   <li><b>Desmos</b> calculator API, used in the Math section of practice tests (demo key).</li>
-  <li><b>AI assistance.</b> The C++ server (<code>server/</code>: all source files, the Makefile and the
-      tests), the server-mode code in <code>js/store.js</code> and <code>js/sample.js</code>, and the related
-      changes in <code>js/app.js</code> were written with help from Claude, Anthropic's AI assistant, in
-      December 2026. Each C++ file carries a comment saying so at the top.</li>
   <li><b>Interactive particles.</b> The landing page's particle number is a dependency-free WebGL port of the
       technique published by Bruno Imbrizi on Codrops; the simplex noise is Ashima Arts' implementation (MIT).</li>
   <li><b>Not affiliated with the College Board.</b> SAT is a trademark of the College Board.</li>
