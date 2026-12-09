@@ -41,7 +41,7 @@
   .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
 
   /* ---------- numbers ---------- */
-  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
   .num { background: #15181d; color: #fff; border-radius: 2.5mm; padding: 2.5mm 2mm; text-align: center; }
   .num b { display: block; font-size: 38pt; line-height: 1; font-weight: 800; color: #ffb38a; }
   .num span { font-size: 18pt; color: #d6dae2; display: block; margin-top: 1mm; line-height: 1.15; }
@@ -93,10 +93,9 @@
 
 <section>
   <h2>The problem</h2>
-  <p><b>For students sitting the Digital SAT, and for their teacher.</b> The first version kept
-     everything in each browser: the teacher saw only students on her own computer, and anyone could
-     open the Admin Panel. <b>The C++ server gives one shared database and checks every permission
-     server-side.</b></p>
+  <p><b>For students sitting the Digital SAT, and for their teacher.</b> Before, everything lived in
+     each browser: the teacher saw only students on her own computer, and anyone could open the Admin
+     Panel. <b>The C++ server gives one shared database and checks every permission server-side.</b></p>
 </section>
 
 <section>
@@ -153,9 +152,8 @@
 </section>
 
 <section class="nums">
-  <div class="num"><b>1,773</b><span>lines of C++</span></div>
-  <div class="num"><b>7</b><span>modules + tests</span></div>
   <div class="num"><b>103</b><span>tests, all passing</span></div>
+  <div class="num"><b>0</b><span>libraries in the C++ server</span></div>
   <div class="num"><b>274</b><span>practice questions</span></div>
 </section>
 
