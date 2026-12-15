@@ -257,3 +257,27 @@ matching the adaptive-test card at the top of the same page. Checked in a browse
 | Sample-exam rows (AP/CSCA/ACT) | PASS - same control inline, row does not overflow its card |
 | 390 px width | PASS - no sideways scroll on `#/tests` or `#/exams` |
 | Console | PASS - no errors on either page |
+
+## Universities: 43 to 82, 12 countries to 24 (v=32)
+
+Every figure in the 39 new entries was read off an official admissions or fee page by a
+web-fetch pass. Where an official page did not publish something, the field is null and the
+card says so, rather than carrying a plausible-looking number. Nine fetches failed outright
+(Melbourne 403, Monash Malaysia 403, University of Warsaw 404, MSU Moscow and Korea
+University empty, ETH Zurich had no reachable bachelor admission page); those universities
+were left out instead of being filled in from memory.
+
+| Check | Result |
+|---|---|
+| Data file parses | PASS - `node --check` clean |
+| Totals | PASS - 82 universities, 24 countries, 64 abroad and 18 in Uzbekistan |
+| No duplicate ids, no missing or extra fields | PASS - asserted at merge time |
+| Every entry has >= 3 requirements and >= 2 https sources | PASS - asserted at merge time |
+| Matcher runs over all 82 for an SAT 1320 profile | PASS - 12 Target, 41 Check requirements, 11 Not a match yet, 0 errors |
+| Country checkboxes generated from the data | PASS - 23 countries abroad, no UI change needed |
+| New cards render with fit verdict, SAT chip and tuition | PASS - Bilkent, Aalto, Nazarbayev, Waterloo all checked |
+| 1340 px and 390 px | PASS - no sideways scroll |
+| Console | PASS - no errors |
+
+Entries with no photo fall back to the initials tile, which is the existing behaviour for a
+missing image; none of the 39 new ones carries a Wikimedia image yet.
