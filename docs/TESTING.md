@@ -320,3 +320,34 @@ Note: fetching images from this container hits Wikimedia's rate limit (HTTP
 429) after a dozen or so requests, including for images already live on the
 site. That is this IP being throttled, not a broken link; the card's `onerror`
 handler falls back to the initials tile when an image does not arrive.
+
+## The three remaining universities (v=34)
+
+Two of the three turned out to be findable after all; each had failed for its
+own reason.
+
+| University | Why the first pass found nothing | Outcome |
+|---|---|---|
+| Xi'an Jiaotong–Liverpool | the article title uses an **en dash** (`Jiaotong–Liverpool`), so the lookup hit no page at all — no files, no Wikidata item | `XJTLU Admin Lib.JPG`, 3570×2419, CC BY-SA 3.0 |
+| KIMEP | its photos are all 600 px wide and the resolver required 700 px | `Aerial-view-kimep.jpg`, 600×399, CC BY-SA 3.0 |
+| Khalifa | nothing to find | keeps its initials tile |
+
+Khalifa University has no campus photo on Wikimedia Commons. Its Commons
+category holds two logos and one portrait; the Arabic article has only a logo;
+a Commons search returns Wiz Khalifa, a gate at Aligarh Muslim University and
+HBKU in Qatar. The Masdar Institute and Masdar City categories hold no files.
+Rather than put up a photo of some other building in Abu Dhabi, the card keeps
+its initials tile.
+
+| Check | Result |
+|---|---|
+| Universities with a photo | **76 of 82** |
+| New entries resolved | 38 of 39 |
+| `node --check js/universities-data.js` | PASS |
+| Entries / countries | 82 / 24, unchanged |
+| KIMEP card | photo paints at 600 px, credit `KIMEP University / Mquinn.kimep, CC BY-SA 3.0` |
+| XJTLU card | photo paints at 960 px, credit `Goyah, CC BY-SA 3.0` |
+| Khalifa card | initials tile, no credit link — as intended |
+
+Still without a photo: Khalifa, plus five Uzbek entries that never had one
+(Amity, KIUT, MDIS, New Uzbekistan, UWED).
