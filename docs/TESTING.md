@@ -281,3 +281,42 @@ were left out instead of being filled in from memory.
 
 Entries with no photo fall back to the initials tile, which is the existing behaviour for a
 missing image; none of the 39 new ones carries a Wikimedia image yet.
+
+## Campus photos for the 39 new universities (v=33)
+
+Photos come from Wikimedia Commons. Each one was **looked at** before it was
+accepted: the candidates were downloaded into a labelled contact sheet and
+chosen by eye, then the chosen file name was cross-checked against the
+university it was assigned to. Filename heuristics alone were not trusted —
+they picked a bus for NTU Singapore and St John's College, Cambridge for
+Trinity College Dublin.
+
+| Check | Result |
+|---|---|
+| Universities with a photo | 74 of 82 (was 38) |
+| New entries resolved | 36 of 39 |
+| Credits carrying a named author and licence | 36 of 36 |
+| Image URLs on `upload.wikimedia.org` | 74 of 74 |
+| `node --check js/universities-data.js` | PASS |
+| Entries / countries after the edit | 82 / 24, unchanged |
+| Cards rendered (Abroad, SAT 1320) | 64 |
+| Cards showing a photo credit link | 61 — the other 3 have no photo |
+| Initials tiles | 3 — khalifa, kimep, xjtlu |
+| Photo on the right card | PASS, verified with the images served locally |
+| Sideways scroll at 1340 px | none |
+| Console errors | none (the `/api/state` 404 is browser-only mode) |
+
+Wrong picks found by looking and then replaced: tcd (a 19th-century engraving,
+then St John's Cambridge), uwash (an illustrated postcard), uiuc (a city
+street), ntu-sg (a bus), yonsei-uic (a close-up of a door), charles (the
+National Library, not the university), rwth (a Fraunhofer institute), hku (a
+meeting room), nazarbayev (a stock laboratory shot), cambridge (a suburb
+aerial), kyoto (bicycles and traffic cones), ie (a dark courtyard).
+
+No photo found on Commons: Khalifa University, KIMEP University, Xi'an
+Jiaotong-Liverpool University. Those three keep the initials tile.
+
+Note: fetching images from this container hits Wikimedia's rate limit (HTTP
+429) after a dozen or so requests, including for images already live on the
+site. That is this IP being throttled, not a broken link; the card's `onerror`
+handler falls back to the initials tile when an image does not arrive.
